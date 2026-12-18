@@ -1,0 +1,242 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Fog Mode - Fog-aware rail connection guardian (zero-Docker pure Python 3.11)
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Default: ''
+    Description: Optional email to subscribe to actionable Fog Mode SNS alerts
+  AllowedOrigins:
+    Type: String
+    Default: '*'
+    Description: CORS AllowOrigins for API Gateway HTTP API
+  FrontendUrl:
+    Type: String
+    Default: ''
+    Description: Deployed CloudFront or Amplify HTTPS URL included in SNS emails
+  Environment:
+    Type: String
+    Default: prod
+    AllowedValues: [dev, prod]
+  AllowPublicSubscribe:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
+
+Globals:
+  Function:
+    Runtime: python3.11
+    Architectures:
+      - x86_64
+    CodeUri: ../backend/
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_JOURNEYS: !Ref JourneysTable
+        TABLE_OBSERVATIONS: !Ref ObservationsTable
+        TABLE_ALERT_STATE: !Ref AlertStateTable
+        TABLE_ALERTS: !Ref AlertsTable
+        SNS_TOPIC_ARN: !Ref AlertsTopic
+        ALLOWED_ORIGINS: !Ref AllowedOrigins
+        FRONTEND_URL: !Ref FrontendUrl
+        ENVIRONMENT: !Ref Environment
+        ALLOW_PUBLIC_SUBSCRIBE: !Ref AllowPublicSubscribe
+        ENABLE_OPEN_METEO: '1'
+
+Resources:
+  JourneysTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-journeys'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: journey_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: journey_id
+          KeyType: HASH
+
+  ObservationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-observations'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: train_key
+          AttributeType: S
+        - AttributeName: observed_at_utc
+          AttributeType: S
+      KeySchema:
+        - AttributeName: train_key
+          KeyType: HASH
+        - AttributeName: observed_at_utc
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+  AlertStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-alert-state'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: journey_id
+          AttributeType: S
+        - AttributeName: connection_index
+          AttributeType: N
+      KeySchema:
+        - AttributeName: journey_id
+          KeyType: HASH
+        - AttributeName: connection_index
+          KeyType: RANGE
+
+  AlertsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-alerts'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: journey_id
+          AttributeType: S
+        - AttributeName: sk_ts_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: journey_id
+          KeyType: HASH
+        - AttributeName: sk_ts_id
+          KeyType: RANGE
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${AWS::StackName}-alerts'
+      DisplayName: Fog Mode Alerts
+
+  AlertsEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+      FilterPolicyScope: MessageAttributes
+      FilterPolicy:
+        event_type:
+          - BLIND_SPOT
+          - HIGH_RISK
+          - CRITICAL
+          - MISSED
+          - PLATFORM_SHIFT_AT_RISK
+          - RECOVERED
+
+  FogModeHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigins
+        AllowMethods:
+          - GET
+          - POST
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-api'
+      RetentionInDays: 14
+
+  MonitorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-monitor'
+      RetentionInDays: 14
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: ApiLogGroup
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      Handler: fogmode_handlers.api.lambda_handler
+      Timeout: 15
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JourneysTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ObservationsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertStateTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - sns:Publish
+                - sns:Subscribe
+              Resource: !Ref AlertsTopic
+      Events:
+        ProxyApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeHttpApi
+            Path: /api/{proxy+}
+            Method: ANY
+
+  MonitorFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: MonitorLogGroup
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-monitor'
+      Handler: fogmode_handlers.monitor.lambda_handler
+      Timeout: 30
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JourneysTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ObservationsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertStateTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AlertsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: !Ref AlertsTopic
+      Events:
+        AdaptiveTick:
+          Type: ScheduleV2
+          Properties:
+            Description: Fog Mode adaptive evaluation tick
+            ScheduleExpression: 'rate(1 minute)'
+            FlexibleTimeWindow:
+              Mode: 'OFF'
+            State: ENABLED
+
+Outputs:
+  ApiUrl:
+    Description: Public API Gateway HTTP API base URL
+    Value: !Sub 'https://${FogModeHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+  AlertsTopicArn:
+    Description: SNS topic ARN for Fog Mode alerts
+    Value: !Ref AlertsTopic
+  JourneysTableName:
+    Value: !Ref JourneysTable
+  ObservationsTableName:
+    Value: !Ref ObservationsTable
+  AlertStateTableName:
+    Value: !Ref AlertStateTable
+  AlertsTableName:
+    Value: !Ref AlertsTable
+  ApiFunctionName:
+    Value: !Ref ApiFunction
+  MonitorFunctionName:
+    Value: !Ref MonitorFunction
