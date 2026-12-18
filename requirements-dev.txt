@@ -1,0 +1,8 @@
+# Local development & test dependencies ONLY.
+# NEVER bundle these into the AWS Lambda zip (Python 3.11 Lambda runtime ships boto3/botocore).
+pytest>=8.0.0
+boto3>=1.34.0
+fastapi>=0.110.0
+uvicorn>=0.27.0
+httpx>=0.27.0
+ruff>=0.6.0
