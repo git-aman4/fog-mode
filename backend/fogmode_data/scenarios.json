@@ -1,0 +1,68 @@
+{
+  "scenarios": [
+    {
+      "scenario_id": "fog_night",
+      "title": "Fog Night Replay · NDLS -> CNB -> BSB",
+      "description": "Dense 180m winter fog with a false telemetry spike, a 20-minute signal blackout, and a sudden PF 5 -> PF 10 cross-FOB shift.",
+      "origin": "NDLS",
+      "interchange_station": "CNB",
+      "destination": "BSB",
+      "leg1_train_no": "12420S",
+      "leg2_train_no": "12560S",
+      "passenger_profile": "heavy_winter_luggage",
+      "extra_cushion_min": 0,
+      "fog_visibility_m": 180,
+      "ticks": [
+        {"tick": 1, "eval_rel_min": -30, "emit_obs": true, "delay_min": 8, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Cruising past Tundla in dense fog; same-island connection at CNB."},
+        {"tick": 2, "eval_rel_min": -20, "emit_obs": true, "delay_min": 12, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Minor fog speed restriction; buffer remains comfortable."},
+        {"tick": 3, "eval_rel_min": -15, "emit_obs": true, "delay_min": 52, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Glitch telemetry spike (+42m jump from prior median). Naive alarms immediately; Fog Mode widens sigma and holds."},
+        {"tick": 4, "eval_rel_min": -10, "emit_obs": true, "delay_min": 15, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Telemetry snaps back to +15m. Single-ping spike confirmed as noise — passenger stayed asleep."},
+        {"tick": 5, "eval_rel_min": -2, "emit_obs": true, "delay_min": 25, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Fog thickening outside Etawah; steady creep begins."},
+        {"tick": 6, "eval_rel_min": 6, "emit_obs": true, "delay_min": 37, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Crawling at restricted speed; crosses into WATCH (in-app only, no SNS wake-up)."},
+        {"tick": 7, "eval_rel_min": 26, "emit_obs": false, "delay_min": null, "pf_arr": null, "pf_dep": 5, "cancelled": false, "note": "20-minute signal blackout in dense fog. Naive marks stale and goes silent; Fog Mode emits BLIND_SPOT SNS alert."},
+        {"tick": 8, "eval_rel_min": 30, "emit_obs": true, "delay_min": 36, "pf_arr": 4, "pf_dep": 10, "cancelled": false, "note": "Ping returns (+36m) AND Leg 2 shifts PF 5 -> PF 10 (cross-FOB: 8m -> 22m). Triggers PLATFORM_SHIFT_AT_RISK SNS alert."},
+        {"tick": 9, "eval_rel_min": 35, "emit_obs": true, "delay_min": 34, "pf_arr": 4, "pf_dep": 10, "cancelled": false, "note": "Approach jitter (-2m). Suppressed by hysteresis/cooldown to avoid alert fatigue."},
+        {"tick": 10, "eval_rel_min": 40, "emit_obs": true, "delay_min": 35, "pf_arr": 4, "pf_dep": 10, "cancelled": false, "note": "Holding outside Kanpur outer signal. Suppressed by cooldown; backup train 12562S remains ready."}
+      ]
+    },
+    {
+      "scenario_id": "clean_recovery",
+      "title": "Clean Recovery · No-Flap Hysteresis",
+      "description": "Moderate fog pushes Leg 1 into HIGH_RISK, then clears. Proves Fog Mode requires two consecutive fresh pings before sending RECOVERED.",
+      "origin": "NDLS",
+      "interchange_station": "CNB",
+      "destination": "BSB",
+      "leg1_train_no": "12420S",
+      "leg2_train_no": "12560S",
+      "passenger_profile": "solo_light",
+      "extra_cushion_min": 0,
+      "fog_visibility_m": 600,
+      "ticks": [
+        {"tick": 1, "eval_rel_min": -30, "emit_obs": true, "delay_min": 10, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Clear run before morning fog belt."},
+        {"tick": 2, "eval_rel_min": -22, "emit_obs": true, "delay_min": 26, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Slowing on outer block; still safe for solo light bag."},
+        {"tick": 3, "eval_rel_min": -14, "emit_obs": true, "delay_min": 44, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Extended hold pushes P(miss) over 65% — HIGH_RISK SNS alert fires."},
+        {"tick": 4, "eval_rel_min": -8, "emit_obs": true, "delay_min": 43, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Delay holds steady inside HIGH_RISK; suppressed by cooldown."},
+        {"tick": 5, "eval_rel_min": -2, "emit_obs": true, "delay_min": 26, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "First fresh recovery ping (1 of 2 required). Held by hysteresis."},
+        {"tick": 6, "eval_rel_min": 4, "emit_obs": true, "delay_min": 16, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Second consecutive fresh recovery ping. Connection confirmed SAFE — RECOVERED SNS sent."}
+      ]
+    },
+    {
+      "scenario_id": "accessibility_shift",
+      "title": "Accessibility & Far FOB · Mobility Impact",
+      "description": "Just +22m delay — SAFE for a solo student on the same island — flips HIGH_RISK for an elderly/wheelchair passenger facing PF 1 -> PF 10.",
+      "origin": "NDLS",
+      "interchange_station": "CNB",
+      "destination": "BSB",
+      "leg1_train_no": "12420S",
+      "leg2_train_no": "12560S",
+      "passenger_profile": "elderly_wheelchair",
+      "extra_cushion_min": 0,
+      "fog_visibility_m": 800,
+      "ticks": [
+        {"tick": 1, "eval_rel_min": -30, "emit_obs": true, "delay_min": 8, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Same-island transfer keeps trip SAFE even with mobility multiplier."},
+        {"tick": 2, "eval_rel_min": -20, "emit_obs": true, "delay_min": 22, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Delay grows to +22m; still SAFE on same island PF 4 -> PF 5."},
+        {"tick": 3, "eval_rel_min": -12, "emit_obs": true, "delay_min": 22, "pf_arr": 1, "pf_dep": 10, "cancelled": false, "note": "Same +22m delay, but shuffled to PF 1 -> PF 10 (26.6m assisted cross-FOB transfer). Flips HIGH_RISK!"}
+      ]
+    }
+  ]
+}

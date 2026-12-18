@@ -1,0 +1,134 @@
+{
+  "source": "curated-sample",
+  "disclaimer": "Curated sample corridor timetable inspired by winter Indo-Gangetic connections; not official IRCTC or NTES schedules.",
+  "trains": [
+    {
+      "train_no": "12420S",
+      "train_name": "Gomti Fog Sample SF",
+      "stops": [
+        {"station": "NDLS", "arr_min": null, "dep_min": 1290, "platform": 4},
+        {"station": "ALJN", "arr_min": 1390, "dep_min": 1392, "platform": 2},
+        {"station": "TDL", "arr_min": 1465, "dep_min": 1467, "platform": 3},
+        {"station": "CNB", "arr_min": 1710, "dep_min": 1720, "platform": 4}
+      ]
+    },
+    {
+      "train_no": "12302S",
+      "train_name": "Howrah Winter Sample Exp",
+      "stops": [
+        {"station": "NDLS", "arr_min": null, "dep_min": 1010, "platform": 2},
+        {"station": "CNB", "arr_min": 1340, "dep_min": 1345, "platform": 1},
+        {"station": "PRYJ", "arr_min": 1495, "dep_min": 1500, "platform": 3},
+        {"station": "BSB", "arr_min": 1655, "dep_min": null, "platform": 5}
+      ]
+    },
+    {
+      "train_no": "12556S",
+      "train_name": "Gorakhdham Fog Sample",
+      "stops": [
+        {"station": "NDLS", "arr_min": null, "dep_min": 1280, "platform": 10},
+        {"station": "ALJN", "arr_min": 1380, "dep_min": 1382, "platform": 4},
+        {"station": "CNB", "arr_min": 1690, "dep_min": 1700, "platform": 6},
+        {"station": "LKO", "arr_min": 1805, "dep_min": null, "platform": 2}
+      ]
+    },
+    {
+      "train_no": "12418S",
+      "train_name": "Prayagraj Sample SF",
+      "stops": [
+        {"station": "NDLS", "arr_min": null, "dep_min": 1330, "platform": 8},
+        {"station": "ALJN", "arr_min": 1435, "dep_min": 1437, "platform": 2},
+        {"station": "TDL", "arr_min": 1510, "dep_min": 1512, "platform": 5},
+        {"station": "CNB", "arr_min": 1745, "dep_min": 1750, "platform": 3},
+        {"station": "PRYJ", "arr_min": 1900, "dep_min": null, "platform": 4}
+      ]
+    },
+    {
+      "train_no": "12560S",
+      "train_name": "Kashi Morning Sample",
+      "stops": [
+        {"station": "CNB", "arr_min": null, "dep_min": 1758, "platform": 5},
+        {"station": "PRYJ", "arr_min": 1905, "dep_min": 1910, "platform": 2},
+        {"station": "BSB", "arr_min": 2055, "dep_min": null, "platform": 4}
+      ]
+    },
+    {
+      "train_no": "14114S",
+      "train_name": "Sangam Fast Sample",
+      "stops": [
+        {"station": "CNB", "arr_min": null, "dep_min": 1764, "platform": 7},
+        {"station": "PRYJ", "arr_min": 1910, "dep_min": 1915, "platform": 6},
+        {"station": "BSB", "arr_min": 2050, "dep_min": null, "platform": 3}
+      ]
+    },
+    {
+      "train_no": "12562S",
+      "train_name": "Swatantra Morning Sample",
+      "stops": [
+        {"station": "CNB", "arr_min": null, "dep_min": 1810, "platform": 2},
+        {"station": "PRYJ", "arr_min": 1955, "dep_min": 1960, "platform": 4},
+        {"station": "BSB", "arr_min": 2105, "dep_min": null, "platform": 1}
+      ]
+    },
+    {
+      "train_no": "12382S",
+      "train_name": "Poorva Safe Sample",
+      "stops": [
+        {"station": "CNB", "arr_min": null, "dep_min": 1875, "platform": 4},
+        {"station": "PRYJ", "arr_min": 2035, "dep_min": 2040, "platform": 2},
+        {"station": "BSB", "arr_min": 2190, "dep_min": null, "platform": 2}
+      ]
+    },
+    {
+      "train_no": "12004S",
+      "train_name": "Swarn Shatabdi Sample",
+      "stops": [
+        {"station": "CNB", "arr_min": null, "dep_min": 1750, "platform": 1},
+        {"station": "LKO", "arr_min": 1855, "dep_min": null, "platform": 1}
+      ]
+    },
+    {
+      "train_no": "12180S",
+      "train_name": "Awadh Link Sample",
+      "stops": [
+        {"station": "CNB", "arr_min": null, "dep_min": 1795, "platform": 3},
+        {"station": "LKO", "arr_min": 1905, "dep_min": null, "platform": 4}
+      ]
+    },
+    {
+      "train_no": "12596S",
+      "train_name": "Gomti Backup Sample",
+      "stops": [
+        {"station": "CNB", "arr_min": null, "dep_min": 1850, "platform": 5},
+        {"station": "LKO", "arr_min": 1965, "dep_min": null, "platform": 2}
+      ]
+    },
+    {
+      "train_no": "12488S",
+      "train_name": "Seemanchal Link Sample",
+      "stops": [
+        {"station": "ANVT", "arr_min": null, "dep_min": 1260, "platform": 3},
+        {"station": "ALJN", "arr_min": 1365, "dep_min": 1367, "platform": 1},
+        {"station": "TDL", "arr_min": 1445, "dep_min": 1447, "platform": 4},
+        {"station": "CNB", "arr_min": 1695, "dep_min": 1705, "platform": 8},
+        {"station": "PRYJ", "arr_min": 1865, "dep_min": null, "platform": 5}
+      ]
+    },
+    {
+      "train_no": "14006S",
+      "train_name": "Lichchavi Sample Exp",
+      "stops": [
+        {"station": "PRYJ", "arr_min": null, "dep_min": 1940, "platform": 3},
+        {"station": "BSB", "arr_min": 2085, "dep_min": null, "platform": 6}
+      ]
+    },
+    {
+      "train_no": "12392S",
+      "train_name": "Shramjeevi Link Sample",
+      "stops": [
+        {"station": "PRYJ", "arr_min": null, "dep_min": 2010, "platform": 2},
+        {"station": "BSB", "arr_min": 2150, "dep_min": null, "platform": 1}
+      ]
+    }
+  ]
+}

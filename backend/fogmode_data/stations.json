@@ -1,0 +1,78 @@
+{
+  "source": "curated-sample",
+  "disclaimer": "Approximate station layouts and coordinates for prototype fog-routing simulation; not official Indian Railways engineering data.",
+  "stations": [
+    {
+      "code": "NDLS",
+      "name": "New Delhi",
+      "platforms": 16,
+      "islands": [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10, 11], [12, 13], [14, 15], [16]],
+      "has_elevator": true,
+      "lat": 28.6429,
+      "lon": 77.2191
+    },
+    {
+      "code": "ANVT",
+      "name": "Anand Vihar Terminal",
+      "platforms": 7,
+      "islands": [[1], [2, 3], [4, 5], [6, 7]],
+      "has_elevator": true,
+      "lat": 28.6476,
+      "lon": 77.3156
+    },
+    {
+      "code": "ALJN",
+      "name": "Aligarh Jn",
+      "platforms": 7,
+      "islands": [[1], [2, 3], [4, 5], [6, 7]],
+      "has_elevator": true,
+      "lat": 27.8902,
+      "lon": 78.0757
+    },
+    {
+      "code": "TDL",
+      "name": "Tundla Jn",
+      "platforms": 7,
+      "islands": [[1], [2, 3], [4, 5], [6, 7]],
+      "has_elevator": false,
+      "lat": 27.2073,
+      "lon": 78.2356
+    },
+    {
+      "code": "CNB",
+      "name": "Kanpur Central",
+      "platforms": 10,
+      "islands": [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10]],
+      "has_elevator": true,
+      "lat": 26.4539,
+      "lon": 80.3509
+    },
+    {
+      "code": "LKO",
+      "name": "Lucknow Charbagh",
+      "platforms": 9,
+      "islands": [[1], [2, 3], [4, 5], [6, 7], [8, 9]],
+      "has_elevator": true,
+      "lat": 26.8318,
+      "lon": 80.9191
+    },
+    {
+      "code": "PRYJ",
+      "name": "Prayagraj Jn",
+      "platforms": 10,
+      "islands": [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10]],
+      "has_elevator": true,
+      "lat": 25.4450,
+      "lon": 81.8295
+    },
+    {
+      "code": "BSB",
+      "name": "Varanasi Jn",
+      "platforms": 9,
+      "islands": [[1], [2, 3], [4, 5], [6, 7], [8, 9]],
+      "has_elevator": true,
+      "lat": 25.3270,
+      "lon": 82.9866
+    }
+  ]
+}
