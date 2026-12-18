@@ -193,6 +193,17 @@ class FogModeService:
         idx = min(tick_no, len(sc.ticks)) - 1
         return sc.ticks[idx].pf_dep
 
+    def _alt_platform_overrides(self, journey: dict[str, Any]) -> dict[str, int] | None:
+        """Keep scenario Leg 2's live shifted platform accurate in backup list after swapping."""
+        sc_id = journey.get("scenario_id")
+        tick_no = int(journey.get("replay_tick", 0))
+        if not sc_id or tick_no < 1:
+            return None
+        sc = self.catalog.get_scenario(str(sc_id))
+        idx = min(tick_no, len(sc.ticks)) - 1
+        pf_dep = sc.ticks[idx].pf_dep
+        return {sc.leg2_train_no: pf_dep} if pf_dep is not None else None
+
     def _build_read_view(
         self, journey: dict[str, Any]
     ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
@@ -220,6 +231,7 @@ class FogModeService:
             weather=weather,
             now_utc=eval_dt,
             pf_dep_override=self._pf_dep_override(journey),
+            alt_platform_overrides=self._alt_platform_overrides(journey),
         )
         return assessment.to_dict(), [a.to_dict() for a in alts], state.to_dict()
 
@@ -255,6 +267,7 @@ class FogModeService:
             weather=weather,
             now_utc=eval_dt,
             pf_dep_override=pf_dep_override,
+            alt_platform_overrides=self._alt_platform_overrides(journey),
             tick=tick,
             naive_action=naive_action,
         )

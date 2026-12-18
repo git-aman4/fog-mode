@@ -1,6 +1,6 @@
 import { Bell, Compass, GitCompare, Radio } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { useAlerts, useAssessment, useMeta } from '../hooks/useQueries';
+import { useAlerts, useAssessment, useJourneys, useMeta } from '../hooks/useQueries';
 import type { ToastItem } from '../hooks/useToast';
 import { ProvenanceBanner } from './ProvenanceBanner';
 
@@ -13,14 +13,16 @@ export function Layout({
 }) {
   const { data: meta } = useMeta();
   const { data: alertsData } = useAlerts(false);
+  const { data: journeysData } = useJourneys();
   const location = useLocation();
   const match = location.pathname.match(/^\/journeys\/([^/]+)/);
   const activeJourneyId = match?.[1];
+  const latestJourneyId = activeJourneyId ?? journeysData?.journeys[0]?.journey_id;
   const { data: activeAssess } = useAssessment(activeJourneyId);
 
   const unread = alertsData?.unread_count ?? 0;
-  const dashPath = activeJourneyId ? `/journeys/${activeJourneyId}` : '/';
-  const auditPath = activeJourneyId ? `/journeys/${activeJourneyId}/audit` : '/alerts';
+  const dashPath = latestJourneyId ? `/journeys/${latestJourneyId}` : null;
+  const auditPath = latestJourneyId ? `/journeys/${latestJourneyId}/audit` : null;
 
   return (
     <div className="app-shell">
@@ -47,7 +49,7 @@ export function Layout({
               <Compass size={15} />
               Planner
             </NavLink>
-            {activeJourneyId && (
+            {dashPath && auditPath && (
               <>
                 <NavLink
                   to={dashPath}
@@ -85,25 +87,35 @@ export function Layout({
           <Compass size={18} />
           Planner
         </NavLink>
-        <NavLink
-          to={dashPath}
-          end
-          className={({ isActive }) =>
-            `nav-mobile-item ${isActive && activeJourneyId ? 'active' : ''}`
-          }
-        >
-          <Radio size={18} />
-          Live
-        </NavLink>
-        <NavLink
-          to={auditPath}
-          className={({ isActive }) =>
-            `nav-mobile-item ${isActive && activeJourneyId ? 'active' : ''}`
-          }
-        >
-          <GitCompare size={18} />
-          Audit
-        </NavLink>
+        {dashPath ? (
+          <NavLink
+            to={dashPath}
+            end
+            className={({ isActive }) => `nav-mobile-item ${isActive ? 'active' : ''}`}
+          >
+            <Radio size={18} />
+            Live
+          </NavLink>
+        ) : (
+          <span className="nav-mobile-item disabled" aria-disabled="true">
+            <Radio size={18} />
+            Live
+          </span>
+        )}
+        {auditPath ? (
+          <NavLink
+            to={auditPath}
+            className={({ isActive }) => `nav-mobile-item ${isActive ? 'active' : ''}`}
+          >
+            <GitCompare size={18} />
+            Audit
+          </NavLink>
+        ) : (
+          <span className="nav-mobile-item disabled" aria-disabled="true">
+            <GitCompare size={18} />
+            Audit
+          </span>
+        )}
         <NavLink
           to="/alerts"
           className={({ isActive }) => `nav-mobile-item ${isActive ? 'active' : ''}`}

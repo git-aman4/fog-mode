@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { AlternativeOption, RiskAssessment } from '../api/types';
+import type { AlternativeOption, BaselineTick, RiskAssessment } from '../api/types';
 import { AlternativesPanel } from '../components/AlternativesPanel';
+import { BaselineTimelineStrip } from '../components/BaselineTimelineStrip';
 import { BufferUncertaintyBar } from '../components/BufferUncertaintyBar';
 import { StatusPill } from '../components/StatusPill';
 
@@ -109,5 +110,50 @@ describe('Fog Mode UI components', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Switch to this train/i }));
     expect(onApply).toHaveBeenCalledWith(opt);
+  });
+
+  it('calls onSelectTick when clicking a tick in BaselineTimelineStrip', () => {
+    const onSelect = vi.fn();
+    const ticks: BaselineTick[] = [
+      {
+        tick: 3,
+        ts_utc: '2026-12-19T22:45:00Z',
+        delay_min: 52,
+        age_min: 0,
+        pf_arr: 4,
+        pf_dep: 5,
+        fogmode_action: 'SUPPRESSED_NOISE',
+        fogmode_send_sns: false,
+        fogmode_band: 'SAFE',
+        fogmode_pmiss: 0.01,
+        fogmode_reason: 'Glitch suppressed',
+        data_quality: 'SUSPECT_SPIKE',
+        naive_action: 'NAIVE_MISSED',
+        naive_buffer_min: -19,
+        note: 'Glitch spike',
+        top_alt_train_no: '12562S',
+      },
+      {
+        tick: 7,
+        ts_utc: '2026-12-19T23:26:00Z',
+        delay_min: null,
+        age_min: 20,
+        pf_arr: 4,
+        pf_dep: 5,
+        fogmode_action: 'BLIND_SPOT',
+        fogmode_send_sns: true,
+        fogmode_band: 'HIGH_RISK',
+        fogmode_pmiss: 0.61,
+        fogmode_reason: 'Silent gap',
+        data_quality: 'PATCHY_GAP',
+        naive_action: 'STALE_SILENT',
+        naive_buffer_min: null,
+        note: 'Blackout',
+        top_alt_train_no: '12562S',
+      },
+    ];
+    render(<BaselineTimelineStrip ticks={ticks} selectedTick={3} onSelectTick={onSelect} />);
+    fireEvent.click(screen.getByRole('button', { name: /Tick 7: Fog Mode BLIND_SPOT/i }));
+    expect(onSelect).toHaveBeenCalledWith(7);
   });
 });

@@ -35,7 +35,7 @@ export function AlternativesPanel({
           No feasible onward trains found inside the 12-hour window for the current arrival estimate.
         </p>
       ) : (
-        <div className="grid-2">
+        <div className="alt-grid">
           {alternatives.map((opt) => {
             const isBest = opt.tag === 'BEST_OPTION';
             return (

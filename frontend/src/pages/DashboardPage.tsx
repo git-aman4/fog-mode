@@ -165,7 +165,7 @@ export function DashboardPage({
             </p>
           </div>
 
-          <div style={{ textAlign: 'right' }}>
+          <div className="miss-risk-box">
             <span className="stat-label" style={{ display: 'block' }}>
               Miss Risk
             </span>

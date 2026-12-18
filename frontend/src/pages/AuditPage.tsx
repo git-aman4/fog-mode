@@ -124,9 +124,16 @@ export function AuditPage() {
                     {activeTick.fogmode_reason}
                   </p>
                   <div className="row-wrap mono muted" style={{ fontSize: 11 }}>
-                    <span>delay: {activeTick.delay_min !== null ? `+${activeTick.delay_min}m` : 'SILENT'}</span>
+                    <span>
+                      delay: {activeTick.delay_min !== null ? `+${activeTick.delay_min}m` : 'SILENT'}
+                    </span>
+                    <span aria-hidden="true">·</span>
                     <span>age: {activeTick.age_min !== null ? `${activeTick.age_min}m` : '--'}</span>
-                    <span>PF {activeTick.pf_arr ?? '?'}→{activeTick.pf_dep ?? '?'}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      PF {activeTick.pf_arr ?? '?'}→{activeTick.pf_dep ?? '?'}
+                    </span>
+                    <span aria-hidden="true">·</span>
                     <span>P(miss) {formatPct(activeTick.fogmode_pmiss)}</span>
                   </div>
                 </div>
@@ -170,26 +177,26 @@ export function AuditPage() {
           <table className="audit-table">
             <thead>
               <tr>
-                <th>Time (IST)</th>
+                <th className="nowrap">Time (IST)</th>
                 <th>Tick</th>
                 <th>Action</th>
                 <th>SNS</th>
                 <th>P(miss)</th>
-                <th>Data Quality</th>
+                <th className="nowrap">Data Quality</th>
                 <th>Reason</th>
               </tr>
             </thead>
             <tbody>
               {[...alertState.decision_log].reverse().map((entry, idx) => (
                 <tr key={`${entry.ts_utc}-${idx}`}>
-                  <td className="mono">{formatIstTime(entry.ts_utc)}</td>
+                  <td className="mono nowrap">{formatIstTime(entry.ts_utc)}</td>
                   <td className="mono">{entry.tick ?? '-'}</td>
                   <td>
                     <StatusPill status={entry.action} />
                   </td>
                   <td className="mono">{entry.send_sns ? 'SENT' : 'held'}</td>
                   <td className="mono">{formatPct(entry.p_miss)}</td>
-                  <td className="mono muted">{formatStatusLabel(entry.data_quality)}</td>
+                  <td className="mono muted nowrap">{formatStatusLabel(entry.data_quality)}</td>
                   <td className="secondary">{entry.reason}</td>
                 </tr>
               ))}

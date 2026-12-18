@@ -268,8 +268,8 @@ export function PlannerPage({
                 )}
                 {(leg2Query.data?.trains ?? []).map((t) => (
                   <option key={t.train_no} value={t.train_no}>
-                    {t.train_no} · {t.train_name} ({formatIstTime(t.sched_dep_utc)} →{' '}
-                    {formatIstTime(t.sched_arr_utc)}, PF {t.platform ?? '?'})
+                    {t.train_no} · {t.train_name} ({formatIstTime(t.sched_dep_utc).replace(' IST', '')}, PF{' '}
+                    {t.platform ?? '?'})
                   </option>
                 ))}
               </select>
@@ -278,8 +278,10 @@ export function PlannerPage({
 
           <div className="grid-2">
             <div className="field">
-              <label>Passenger Mobility Profile (scales platform-change time)</label>
-              <div className="chip-group" role="group" aria-label="Passenger mobility profile">
+              <span id="mobility-label" className="field-label">
+                Passenger Mobility Profile (scales transfer time)
+              </span>
+              <div className="mobility-group" role="group" aria-labelledby="mobility-label">
                 {(meta?.mobility_profiles ?? []).map((p) => (
                   <button
                     key={p.id}
@@ -295,8 +297,10 @@ export function PlannerPage({
 
             <div className="grid-2" style={{ gap: 12 }}>
               <div className="field">
-                <label>Extra Cushion</label>
-                <div className="chip-group">
+                <span id="cushion-label" className="field-label">
+                  Extra Cushion
+                </span>
+                <div className="chip-group" role="group" aria-labelledby="cushion-label">
                   {(meta?.extra_cushions ?? [0, 5, 10]).map((m) => (
                     <button
                       key={m}

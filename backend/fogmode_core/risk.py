@@ -177,9 +177,14 @@ def compute_risk(
         transfer.relation != "FAR_CROSS_FOB"
         and (far_fob_pmiss - p_miss) >= PLATFORM_SHIFT_WARNING_DELTA
     ):
+        same_label = (
+            f"Safe on same PF ({same_pf_pmiss * 100:.0f}% miss risk)"
+            if same_pf_pmiss < 0.20
+            else f"Same PF already carries {same_pf_pmiss * 100:.0f}% miss risk"
+        )
         sens["shift_warning"] = (
-            f"Safe on same PF ({same_pf_pmiss * 100:.0f}% miss risk), but shifts to "
-            f"{far_fob_pmiss * 100:.0f}% if moved across FOB ({far_fob_min:.0f}m transfer)."
+            f"{same_label}, rising to {far_fob_pmiss * 100:.0f}% if moved across FOB "
+            f"({far_fob_min:.0f}m transfer)."
         )
     else:
         sens["shift_warning"] = None

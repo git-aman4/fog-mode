@@ -107,6 +107,8 @@ def test_full_api_replay_sns_ascii_and_apply_swap():
     applied = json.loads(apply_resp["body"])
     assert applied["assessment"]["status"] == "SAFE"
     assert applied["resolved_alerts_count"] == 2
+    # Previous train 12560S shifted to PF 10 at Tick 8 (~6% catch odds) -> excluded
+    assert all(a["train_no"] != "12560S" for a in applied["alternatives"])
 
     # Infeasible option rejected with 409
     bad_apply = dispatch(
@@ -202,3 +204,23 @@ def test_monitor_lambda_isolates_corrupt_journey_and_emf_valid():
     assert emf["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "FogMode"
     assert emf["JourneysEvaluated"] == 1
     assert len(sns.published) == 0
+
+
+def test_root_route_bad_count_and_cors_allowlist(monkeypatch):
+    svc, _ = _make_service()
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://one.example,https://two.example")
+    root = dispatch(
+        {
+            "rawPath": "/",
+            "requestContext": {"http": {"method": "GET"}},
+            "headers": {"origin": "https://two.example"},
+        },
+        svc,
+    )
+    assert root["statusCode"] == 200
+    assert root["headers"]["Access-Control-Allow-Origin"] == "https://two.example"
+    assert root["headers"]["Vary"] == "Origin"
+
+    bad_count = dispatch(_event("POST", "/api/journeys/j1/replay/step", {"count": "abc"}), svc)
+    assert bad_count["statusCode"] == 400
+    assert json.loads(bad_count["body"])["error"]["code"] == "VALIDATION_ERROR"

@@ -37,6 +37,7 @@ def evaluate_journey(
     weather: WeatherReading,
     now_utc: datetime,
     pf_dep_override: int | None = None,
+    alt_platform_overrides: dict[str, int] | None = None,
     tick: int | None = None,
     naive_action: str | None = None,
 ) -> tuple[RiskAssessment, list[AlternativeOption], AlertState, AlertDecision]:
@@ -71,6 +72,7 @@ def evaluate_journey(
         profile=profile,
         extra_cushion_min=extra_cushion_min,
         weather=weather,
+        platform_overrides=alt_platform_overrides,
     )
 
     assessment = compute_risk(

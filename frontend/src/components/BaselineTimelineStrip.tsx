@@ -151,7 +151,13 @@ export function BaselineTimelineStrip({
           SNS / Naive Alarm
         </span>
         <span>
-          <span className="legend-dot" style={{ background: '#facc15' }} />
+          <span className="legend-dot" style={{ background: '#f5b942' }} />
+          WATCH (in-app)
+        </span>
+        <span>
+          <svg width="11" height="10" viewBox="0 0 11 10" style={{ marginRight: 5, verticalAlign: -1 }}>
+            <polygon points="5.5,0 0,10 11,10" fill="#facc15" />
+          </svg>
           BLIND_SPOT (caught!)
         </span>
         <span>

@@ -183,6 +183,12 @@ Resources:
                 - sns:Subscribe
               Resource: !Ref AlertsTopic
       Events:
+        RootInfo:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeHttpApi
+            Path: /
+            Method: GET
         ProxyApi:
           Type: HttpApi
           Properties:

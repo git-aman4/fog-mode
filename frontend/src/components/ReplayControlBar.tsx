@@ -32,6 +32,8 @@ export function ReplayControlBar({
           TICK {tick} / {totalTicks}
         </span>
         <select
+          id="replay-scenario-select"
+          name="scenario_id"
           aria-label="Switch replay scenario"
           className="select"
           style={{ width: 'auto', padding: '5px 10px', fontSize: 12 }}

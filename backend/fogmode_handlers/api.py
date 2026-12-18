@@ -36,30 +36,43 @@ def _get_default_service() -> FogModeService:
     return _SERVICE
 
 
-def _cors_headers() -> dict[str, str]:
-    origin = os.environ.get("ALLOWED_ORIGINS", "*").split(",")[0].strip() or "*"
+def _cors_headers(request_origin: str | None = None) -> dict[str, str]:
+    raw_allowed = os.environ.get("ALLOWED_ORIGINS", "*")
+    allowed = [o.strip().rstrip("/") for o in raw_allowed.split(",") if o.strip()]
+    if not allowed or "*" in allowed:
+        allow_origin = "*"
+    elif request_origin and request_origin.rstrip("/") in allowed:
+        allow_origin = request_origin
+    else:
+        allow_origin = allowed[0]
     return {
         "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Origin": allow_origin,
         "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
+        "Vary": "Origin",
     }
 
 
-def _resp(status: int, body: dict[str, Any]) -> dict[str, Any]:
+def _resp(status: int, body: dict[str, Any], request_origin: str | None = None) -> dict[str, Any]:
     return {
         "statusCode": status,
-        "headers": _cors_headers(),
+        "headers": _cors_headers(request_origin),
         "body": json.dumps(body),
     }
 
 
 def _err(
-    status: int, code: str, message: str, details: dict[str, Any] | None = None
+    status: int,
+    code: str,
+    message: str,
+    details: dict[str, Any] | None = None,
+    request_origin: str | None = None,
 ) -> dict[str, Any]:
     return _resp(
         status,
         {"error": {"code": code, "message": message, "details": details or {}}},
+        request_origin=request_origin,
     )
 
 
@@ -88,10 +101,23 @@ def dispatch(event: dict[str, Any], service: FogModeService) -> dict[str, Any]:
         path = path[:-1]
     qs = event.get("queryStringParameters") or {}
 
+    headers_in = {str(k).lower(): str(v) for k, v in (event.get("headers") or {}).items()}
+    req_origin = headers_in.get("origin")
+
     if method == "OPTIONS":
-        return {"statusCode": 204, "headers": _cors_headers(), "body": ""}
+        return {"statusCode": 204, "headers": _cors_headers(req_origin), "body": ""}
 
     try:
+        if method == "GET" and path == "/":
+            return _resp(
+                200,
+                {
+                    "service": "fog-mode-api",
+                    "version": VERSION,
+                    "health": "/api/health",
+                },
+                request_origin=req_origin,
+            )
         if method == "GET" and path == "/api/health":
             return _resp(
                 200,
@@ -103,6 +129,7 @@ def dispatch(event: dict[str, Any], service: FogModeService) -> dict[str, Any]:
                     "now_utc": fmt_utc(now_utc()),
                     "provider": service.provider.name,
                 },
+                request_origin=req_origin,
             )
         if method == "GET" and path == "/api/meta":
             return _resp(200, service.get_meta())
@@ -174,7 +201,15 @@ def dispatch(event: dict[str, Any], service: FogModeService) -> dict[str, Any]:
         m = _RE_STEP.match(path)
         if m and method == "POST":
             body = _parse_json_body(event)
-            return _resp(200, service.step_replay(m.group(1), count=int(body.get("count", 1))))
+            try:
+                count_val = int(body.get("count", 1))
+            except (TypeError, ValueError) as exc:
+                raise ServiceError("VALIDATION_ERROR", "'count' must be an integer.") from exc
+            return _resp(
+                200,
+                service.step_replay(m.group(1), count=count_val),
+                request_origin=req_origin,
+            )
         m = _RE_AUTO.match(path)
         if m and method == "POST":
             body = _parse_json_body(event)
@@ -189,14 +224,19 @@ def dispatch(event: dict[str, Any], service: FogModeService) -> dict[str, Any]:
             if method == "DELETE":
                 return _resp(200, service.delete_journey(m.group(1)))
 
-        return _err(404, "NOT_FOUND", f"No route for {method} {path}")
+        return _err(404, "NOT_FOUND", f"No route for {method} {path}", request_origin=req_origin)
     except ServiceError as exc:
-        return _err(exc.status_code, exc.code, exc.message, exc.details)
+        return _err(exc.status_code, exc.code, exc.message, exc.details, request_origin=req_origin)
     except ConditionalUpdateError as exc:
-        return _err(409, "CONFLICT", str(exc))
+        return _err(409, "CONFLICT", str(exc), request_origin=req_origin)
     except Exception:
         logger.exception("Unhandled error handling %s %s", method, path)
-        return _err(500, "INTERNAL_ERROR", "An unexpected server error occurred.")
+        return _err(
+            500,
+            "INTERNAL_ERROR",
+            "An unexpected server error occurred.",
+            request_origin=req_origin,
+        )
 
 
 def lambda_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:

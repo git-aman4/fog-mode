@@ -34,9 +34,11 @@ def find_alternatives(
     extra_cushion_min: int,
     weather: WeatherReading,
     cancelled_trains: set[str] | None = None,
+    platform_overrides: dict[str, int] | None = None,
 ) -> list[AlternativeOption]:
     """Find and rank feasible onward alternatives using the exact same uncertainty & PF model."""
     cancelled = cancelled_trains or set()
+    pf_overrides = platform_overrides or {}
     ref_arr_utc = parse_utc(uncertainty.mu_arr_utc)
     orig_arr_utc = parse_utc(current_leg2.sched_arr_utc)
     candidates = catalog.find_onward_candidates(
@@ -51,12 +53,13 @@ def find_alternatives(
     for cand in candidates:
         if cand.train_no in cancelled:
             continue
+        cand_pf = pf_overrides.get(cand.train_no, cand.scheduled_platform)
         dep_utc = parse_utc(cand.sched_dep_utc)
         arr_utc = parse_utc(cand.sched_arr_utc)
         xfer = compute_transfer(
             station=interchange,
             pf_arr=pf_arr,
-            pf_dep=cand.scheduled_platform,
+            pf_dep=cand_pf,
             profile=profile,
             extra_cushion_min=extra_cushion_min,
             weather=weather,
@@ -85,7 +88,7 @@ def find_alternatives(
                 service_date=cand.service_date,
                 dep_utc=cand.sched_dep_utc,
                 arr_utc=cand.sched_arr_utc,
-                platform=cand.scheduled_platform,
+                platform=cand_pf,
                 p_catch=p_catch,
                 buffer_p50_min=buf_p50,
                 buffer_p10_min=buf_p10,
@@ -94,7 +97,7 @@ def find_alternatives(
                 tag=None,
                 tight=tight,
                 reason=(
-                    f"PF {cand.scheduled_platform or '?'} ({xfer.p50_min:.1f}m transfer) · "
+                    f"PF {cand_pf or '?'} ({xfer.p50_min:.1f}m transfer) · "
                     f"{buf_p50:+.0f}m buffer · {p_catch * 100:.0f}% catch odds"
                 ),
             )

@@ -13,14 +13,15 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
     );
   }
 
-  const deltaFob = (transfer.sensitivity.cross_fob_min ?? transfer.mu_xfer_min) - transfer.mu_xfer_min;
+  const deltaFob =
+    (transfer.sensitivity.cross_fob_min ?? transfer.mu_xfer_min) - transfer.mu_xfer_min;
   const ghostFobP50 = p50 - deltaFob;
   const showGhost = transfer.relation !== 'FAR_CROSS_FOB' && Math.abs(deltaFob) >= 2.0;
 
   const minVal = Math.min(-30, p10 - 8, showGhost ? ghostFobP50 - 8 : -30);
   const maxVal = Math.max(55, p90 + 8);
   const width = 680;
-  const padX = 28;
+  const padX = 34;
   const plotW = width - padX * 2;
   const toX = (m: number) => padX + ((m - minVal) / (maxVal - minVal)) * plotW;
 
@@ -29,6 +30,13 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
   const xP50 = toX(p50);
   const xP90 = toX(p90);
   const xGhost = toX(ghostFobP50);
+
+  // Clamp label X coordinates slightly inside plot margins & stagger Ghost below Zero label if close
+  const clampLabel = (x: number, pad = 48) => Math.max(pad, Math.min(width - pad, x));
+  const p50LabelX = clampLabel(xP50);
+  const zeroLabelX = clampLabel(xZero, 42);
+  const ghostLabelX = clampLabel(xGhost, 56);
+  const ghostCollidesZero = showGhost && Math.abs(ghostLabelX - zeroLabelX) < 96;
 
   const bandColor =
     assessment.uncertainty.data_quality === 'PATCHY_GAP' ||
@@ -61,26 +69,40 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
       </div>
 
       <svg
-        viewBox={`0 0 ${width} 122`}
+        viewBox={`0 0 ${width} 148`}
         className="svg-box"
         role="img"
         aria-label={ariaLabel}
       >
         <title>{ariaLabel}</title>
+
+        {/* TOP TRACK: P50 label only (never collides with 0m BREAK!) */}
+        <text
+          x={p50LabelX}
+          y={22}
+          textAnchor="middle"
+          fill="#eef4fa"
+          fontSize="13"
+          fontFamily="var(--font-mono)"
+          fontWeight={700}
+        >
+          P50 {formatSignedMin(p50)}
+        </text>
+
         {/* Background missed vs safe zones */}
         <rect
           x={padX}
-          y={40}
+          y={38}
           width={Math.max(0, xZero - padX)}
-          height={34}
+          height={36}
           rx={6}
           fill="rgba(248, 113, 113, 0.14)"
         />
         <rect
           x={xZero}
-          y={40}
+          y={38}
           width={Math.max(0, padX + plotW - xZero)}
-          height={34}
+          height={36}
           rx={6}
           fill="rgba(52, 211, 153, 0.10)"
         />
@@ -88,14 +110,14 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
         {/* P10 -> P90 uncertainty range */}
         <rect
           x={xP10}
-          y={46}
+          y={45}
           width={Math.max(6, xP90 - xP10)}
           height={22}
           rx={11}
           fill={bandColor}
-          fillOpacity={0.38}
+          fillOpacity={0.4}
           stroke={bandColor}
-          strokeWidth={1.5}
+          strokeWidth={1.6}
           strokeDasharray={
             assessment.uncertainty.data_quality === 'PATCHY_GAP' ||
             assessment.uncertainty.data_quality === 'DARK'
@@ -104,22 +126,22 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
           }
         />
 
-        {/* 0-minute break line */}
+        {/* 0-minute break line (label on BOTTOM track) */}
         <line
           x1={xZero}
-          y1={28}
+          y1={32}
           x2={xZero}
-          y2={86}
+          y2={84}
           stroke="#f87171"
           strokeWidth={2}
           strokeDasharray="4 3"
         />
         <text
-          x={xZero}
-          y={20}
+          x={zeroLabelX}
+          y={99}
           textAnchor="middle"
           fill="#fca5a5"
-          fontSize="11"
+          fontSize="12"
           fontFamily="var(--font-mono)"
           fontWeight={700}
         >
@@ -131,21 +153,22 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
           <g>
             <line
               x1={xGhost}
-              y1={36}
+              y1={35}
               x2={xGhost}
               y2={78}
               stroke="#fb923c"
               strokeWidth={2}
               strokeDasharray="3 3"
             />
-            <circle cx={xGhost} cy={57} r={4} fill="#fb923c" />
+            <circle cx={xGhost} cy={56} r={4.5} fill="#fb923c" />
             <text
-              x={xGhost}
-              y={96}
+              x={ghostLabelX}
+              y={ghostCollidesZero ? 116 : 99}
               textAnchor="middle"
               fill="#fdba74"
-              fontSize="10"
+              fontSize="12"
               fontFamily="var(--font-mono)"
+              fontWeight={600}
             >
               If FOB: {formatSignedMin(ghostFobP50)}
             </text>
@@ -153,32 +176,29 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
         )}
 
         {/* Solid P50 marker */}
-        <line x1={xP50} y1={34} x2={xP50} y2={80} stroke="#eef4fa" strokeWidth={3} strokeLinecap="round" />
-        <circle cx={xP50} cy={57} r={5} fill="#eef4fa" />
-        <text
-          x={xP50}
-          y={26}
-          textAnchor="middle"
-          fill="#eef4fa"
-          fontSize="12"
-          fontFamily="var(--font-mono)"
-          fontWeight={700}
-        >
-          P50 {formatSignedMin(p50)}
-        </text>
+        <line
+          x1={xP50}
+          y1={28}
+          x2={xP50}
+          y2={80}
+          stroke="#eef4fa"
+          strokeWidth={3}
+          strokeLinecap="round"
+        />
+        <circle cx={xP50} cy={56} r={5} fill="#eef4fa" />
 
         {/* Axis ticks */}
         {ticks.map((t) => {
           const tx = toX(t);
           return (
             <g key={t}>
-              <line x1={tx} y1={78} x2={tx} y2={83} stroke="rgba(167,206,240,0.35)" />
+              <line x1={tx} y1={74} x2={tx} y2={80} stroke="rgba(167,206,240,0.4)" />
               <text
                 x={tx}
-                y={114}
+                y={139}
                 textAnchor="middle"
-                fill="#7f97b0"
-                fontSize="10"
+                fill="#8da6bf"
+                fontSize="11"
                 fontFamily="var(--font-mono)"
               >
                 {t > 0 ? `+${t}m` : `${t}m`}
@@ -194,7 +214,10 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
           P10–P90 window ({formatSignedMin(p10)} to {formatSignedMin(p90)})
         </span>
         <span>
-          <span className="legend-dot" style={{ background: '#eef4fa' }} />
+          <span
+            className="legend-dot"
+            style={{ background: '#ffffff', border: '1px solid #94a3b8' }}
+          />
           Expected P50 ({formatSignedMin(p50)})
         </span>
         {showGhost && (

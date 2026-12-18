@@ -106,7 +106,9 @@ export function AlertsPage({
                 <div className="row-between">
                   <div className="row-wrap mono muted" style={{ fontSize: 11 }}>
                     <span>P(miss) {formatPct(a.p_miss)}</span>
+                    <span aria-hidden="true">·</span>
                     <span>buf P50 {formatSignedMin(a.buffer_p50_min)}</span>
+                    <span aria-hidden="true">·</span>
                     <span>SNS: {a.sns_message_id || 'pending'}</span>
                   </div>
                   <div className="row-wrap">
@@ -153,7 +155,10 @@ export function AlertsPage({
             }}
           >
             <input
+              id="subscribe-email"
+              name="email"
               type="email"
+              aria-label="Email address for Amazon SNS alerts"
               required
               className="input"
               style={{ flex: 1, minWidth: 200 }}

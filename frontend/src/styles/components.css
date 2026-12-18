@@ -27,6 +27,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .badge-chip {
@@ -42,6 +43,7 @@
   border: 1px solid var(--border-strong);
   background: rgba(11, 17, 24, 0.55);
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .badge-chip.live {
@@ -286,14 +288,14 @@
 }
 
 .btn-primary {
-  background: var(--accent-frost);
-  border-color: var(--accent-frost);
-  color: #07121c;
+  background: #0369a1;
+  border-color: #38bdf8;
+  color: #f8fafc;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #8fd8fb;
-  border-color: #8fd8fb;
+  background: #0284c7;
+  border-color: #7dd3fc;
 }
 
 .btn-danger {
@@ -320,7 +322,8 @@
   gap: 6px;
 }
 
-.field label {
+.field label,
+.field-label {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -343,8 +346,20 @@
   gap: 8px;
 }
 
+.mobility-group {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 520px) {
+  .mobility-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .chip {
-  padding: 7px 12px;
+  padding: 6px 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
   background: #0c141f;
@@ -352,6 +367,7 @@
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .chip.selected {
@@ -516,6 +532,18 @@
   }
 }
 
+.alt-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .alt-grid {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}
+
 .alt-card {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
@@ -524,6 +552,11 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  height: 100%;
+}
+
+.alt-card .btn {
+  margin-top: auto;
 }
 
 .alt-card.best {
@@ -550,6 +583,11 @@
   padding: 9px 10px;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
+}
+
+.audit-table td.nowrap,
+.audit-table th.nowrap {
+  white-space: nowrap;
 }
 
 .audit-table th {
@@ -656,4 +694,33 @@
   border: 0;
   border-top: 1px solid var(--border-subtle);
   margin: 0;
+}
+
+.nav-mobile-item.disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.miss-risk-box {
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .miss-risk-box {
+    text-align: right;
+  }
+}
+
+@media (max-width: 480px) {
+  .provenance-bar {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .provenance-inner {
+    gap: 5px;
+  }
+  .badge-chip {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
 }
