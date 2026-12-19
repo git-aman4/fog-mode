@@ -224,3 +224,86 @@ def test_root_route_bad_count_and_cors_allowlist(monkeypatch):
     bad_count = dispatch(_event("POST", "/api/journeys/j1/replay/step", {"count": "abc"}), svc)
     assert bad_count["statusCode"] == 400
     assert json.loads(bad_count["body"])["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_subscribe_cap_and_hash_dedupe(monkeypatch):
+    svc, sns = _make_service()
+    monkeypatch.setenv("MAX_PUBLIC_SUBSCRIPTIONS", "2")
+
+    r1 = dispatch(_event("POST", "/api/alerts/subscribe", {"email": "One@Example.com"}), svc)
+    assert r1["statusCode"] == 200
+    # Case-insensitive repeat should NOT consume a second slot.
+    r1_dup = dispatch(_event("POST", "/api/alerts/subscribe", {"email": "one@example.com"}), svc)
+    assert r1_dup["statusCode"] == 200
+    r2 = dispatch(_event("POST", "/api/alerts/subscribe", {"email": "two@example.com"}), svc)
+    assert r2["statusCode"] == 200
+    r3 = dispatch(_event("POST", "/api/alerts/subscribe", {"email": "three@example.com"}), svc)
+    assert r3["statusCode"] == 429
+    assert json.loads(r3["body"])["error"]["code"] == "RATE_LIMITED"
+    assert len(sns.subscriptions) == 3
+
+    # Reserved __SUBS__ item stays hidden from journeys/monitor scans and stores zero plaintext.
+    assert svc.list_journeys() == []
+    assert svc.store.list_due_journeys("2099-01-01T00:00:00Z") == []
+    raw_reg = svc.store.get_journey("__SUBS__")
+    assert raw_reg is not None
+    assert len(raw_reg["hashes"]) == 2
+    assert "one@example.com" not in json.dumps(raw_reg).lower()
+
+
+def test_mumbai_dadar_rush_api_flow():
+    svc, sns = _make_service()
+    load = dispatch(
+        _event("POST", "/api/replay/load", {"scenario_id": "mumbai_dadar_rush"}), svc
+    )
+    assert load["statusCode"] == 201
+    jid = json.loads(load["body"])["journey"]["journey_id"]
+
+    actions: list[str] = []
+    for _ in range(7):
+        resp = dispatch(_event("POST", f"/api/journeys/{jid}/replay/step", {}), svc)
+        assert resp["statusCode"] == 200
+        actions.append(json.loads(resp["body"])["decision"]["action"])
+
+    # Step results correspond to ticks 2..8
+    assert actions[1] == "SUPPRESSED_NOISE"  # Tick 3
+    assert actions[4] == "BLIND_SPOT"  # Tick 6
+    assert actions[5] == "PLATFORM_SHIFT_AT_RISK"  # Tick 7
+    assert len(sns.published) == 2
+
+    alts = json.loads(dispatch(_event("GET", f"/api/journeys/{jid}/alternatives"), svc)["body"])
+    backup = next(a for a in alts["alternatives"] if a["train_no"] == "CR95315S")
+    swapped = dispatch(
+        _event("POST", f"/api/journeys/{jid}/alternatives/{backup['option_id']}/apply", {}), svc
+    )
+    assert swapped["statusCode"] == 200
+    assert json.loads(swapped["body"])["assessment"]["status"] == "SAFE"
+
+
+def test_weather_mode_toggle_on_replay():
+    svc, _ = _make_service()
+    load = dispatch(_event("POST", "/api/replay/load", {"scenario_id": "fog_night"}), svc)
+    assert load["statusCode"] == 201
+    body = json.loads(load["body"])
+    jid = body["journey"]["journey_id"]
+    assert body["journey"]["weather_mode"] == "preset"
+    assert body["assessment"]["weather"]["source"] == "scenario-preset"
+
+    live = dispatch(
+        _event("POST", f"/api/journeys/{jid}/weather-mode", {"mode": "live"}), svc
+    )
+    assert live["statusCode"] == 200
+    live_body = json.loads(live["body"])
+    assert live_body["journey"]["weather_mode"] == "live"
+    assert live_body["assessment"]["weather"]["source"] == "default-clear"
+
+    bad = dispatch(
+        _event("POST", f"/api/journeys/{jid}/weather-mode", {"mode": "stormy"}), svc
+    )
+    assert bad["statusCode"] == 400
+
+    preset = dispatch(
+        _event("POST", f"/api/journeys/{jid}/weather-mode", {"mode": "preset"}), svc
+    )
+    assert preset["statusCode"] == 200
+    assert json.loads(preset["body"])["assessment"]["weather"]["source"] == "scenario-preset"

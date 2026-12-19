@@ -9,6 +9,7 @@ from typing import Any
 from fogmode_store.protocol import ConditionalUpdateError
 
 WEATHER_PREFIX = "__WEATHER__#"
+RESERVED_PREFIX = "__"
 
 
 class MemoryStore:
@@ -48,7 +49,7 @@ class MemoryStore:
             rows = [
                 copy.deepcopy(v)
                 for k, v in self._journeys.items()
-                if not k.startswith(WEATHER_PREFIX)
+                if not k.startswith(RESERVED_PREFIX)
             ]
         rows.sort(key=lambda r: str(r.get("created_at_utc", "")), reverse=True)
         return rows[:limit]
@@ -65,7 +66,7 @@ class MemoryStore:
             due = [
                 copy.deepcopy(v)
                 for k, v in self._journeys.items()
-                if not k.startswith(WEATHER_PREFIX)
+                if not k.startswith(RESERVED_PREFIX)
                 and str(v.get("next_eval_at_utc") or "") <= now_utc_iso
             ]
         due.sort(key=lambda r: str(r.get("next_eval_at_utc", "")))

@@ -13,6 +13,7 @@ from fogmode_core.constants import OBSERVATION_TTL_DAYS
 from fogmode_store.protocol import ConditionalUpdateError
 
 WEATHER_PREFIX = "__WEATHER__#"
+RESERVED_PREFIX = "__"
 
 
 def to_ddb(value: Any) -> Any:
@@ -111,7 +112,7 @@ class DynamoStore:
         from boto3.dynamodb.conditions import Attr
 
         rows = self._paginated_scan(
-            self._journeys, ~Attr("journey_id").begins_with(WEATHER_PREFIX), limit
+            self._journeys, ~Attr("journey_id").begins_with(RESERVED_PREFIX), limit
         )
         rows.sort(key=lambda r: str(r.get("created_at_utc", "")), reverse=True)
         return rows
@@ -125,7 +126,7 @@ class DynamoStore:
         from boto3.dynamodb.conditions import Attr
 
         # Scale-out path: replace Scan with sparse GSI on (eval_bucket, next_eval_at_utc).
-        expr = (~Attr("journey_id").begins_with(WEATHER_PREFIX)) & (
+        expr = (~Attr("journey_id").begins_with(RESERVED_PREFIX)) & (
             Attr("next_eval_at_utc").lte(now_utc_iso)
         )
         rows = self._paginated_scan(self._journeys, expr, limit)

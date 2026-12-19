@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import uuid
@@ -52,6 +53,16 @@ from fogmode_store.protocol import JourneyStore
 from fogmode_handlers.notify import SnsNotifier
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+SUBS_REGISTRY_ID = "__SUBS__"
+DEFAULT_MAX_PUBLIC_SUBSCRIPTIONS = 15
+
+
+def _max_public_subscriptions() -> int:
+    raw = os.environ.get("MAX_PUBLIC_SUBSCRIPTIONS", str(DEFAULT_MAX_PUBLIC_SUBSCRIPTIONS))
+    try:
+        return max(0, int(str(raw).strip()))
+    except ValueError:
+        return DEFAULT_MAX_PUBLIC_SUBSCRIPTIONS
 
 
 class ServiceError(Exception):
@@ -155,7 +166,7 @@ class FogModeService:
     ) -> WeatherReading:
         hub = self.catalog.get_station(str(journey["interchange_station"]))
         vis_override: float | None = None
-        if journey.get("scenario_id"):
+        if journey.get("scenario_id") and journey.get("weather_mode", "preset") != "live":
             sc = self.catalog.get_scenario(str(journey["scenario_id"]))
             vis_override = sc.fog_visibility_m
         return get_weather_for_station(
@@ -421,6 +432,7 @@ class FogModeService:
             "p_miss": 0.0,
             "data_quality": "NO_DATA",
             "scenario_id": None,
+            "weather_mode": "live",
             "replay_tick": 0,
             "autoplay": False,
             "notify_email": email,
@@ -618,6 +630,7 @@ class FogModeService:
             "p_miss": 0.0,
             "data_quality": "LIVE_FRESH",
             "scenario_id": sc.scenario_id,
+            "weather_mode": "preset",
             "replay_tick": 1,
             "autoplay": bool(autoplay),
             "notify_email": email,
@@ -718,6 +731,23 @@ class FogModeService:
         self.store.put_journey(updated)
         return {"journey": updated}
 
+    def set_weather_mode(self, journey_id: str, mode: str) -> dict[str, Any]:
+        cleaned = str(mode or "").strip().lower()
+        if cleaned not in ("preset", "live"):
+            raise ServiceError(
+                "VALIDATION_ERROR", "weather mode must be 'preset' or 'live'."
+            )
+        journey = self.get_journey_or_404(journey_id)
+        updated = dict(journey)
+        updated["weather_mode"] = cleaned
+        updated["updated_at_utc"] = fmt_utc(now_utc())
+        assessment, alts, _ = self._build_read_view(updated)
+        updated["status"] = assessment["status"]
+        updated["p_miss"] = assessment["p_miss"]
+        updated["data_quality"] = assessment["uncertainty"]["data_quality"]
+        self.store.put_journey(updated)
+        return {"journey": updated, "assessment": assessment, "alternatives": alts}
+
     def reset_replay(self, journey_id: str) -> dict[str, Any]:
         journey = self.get_journey_or_404(journey_id)
         sc_id = journey.get("scenario_id")
@@ -782,4 +812,28 @@ class FogModeService:
         email = validate_email(email_raw)
         if email is None:
             raise ServiceError("VALIDATION_ERROR", "Email address is required.")
-        return self.notifier.subscribe_email(email)
+        max_subs = _max_public_subscriptions()
+        email_hash = hashlib.sha256(email.lower().encode("utf-8")).hexdigest()
+        registry = self.store.get_journey(SUBS_REGISTRY_ID) or {
+            "journey_id": SUBS_REGISTRY_ID,
+            "hashes": [],
+        }
+        hashes = [str(h) for h in registry.get("hashes", [])]
+        is_new = email_hash not in hashes
+        if is_new and len(hashes) >= max_subs:
+            raise ServiceError(
+                "RATE_LIMITED",
+                f"Public email subscription cap ({max_subs}) reached on this demo deployment.",
+                status_code=429,
+            )
+        resp = self.notifier.subscribe_email(email)
+        if is_new:
+            hashes.append(email_hash)
+            self.store.put_journey(
+                {
+                    "journey_id": SUBS_REGISTRY_ID,
+                    "hashes": hashes,
+                    "updated_at_utc": fmt_utc(now_utc()),
+                }
+            )
+        return resp

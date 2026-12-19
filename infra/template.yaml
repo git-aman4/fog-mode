@@ -8,9 +8,9 @@ Parameters:
     Default: ''
     Description: Optional email to subscribe to actionable Fog Mode SNS alerts
   AllowedOrigins:
-    Type: String
+    Type: CommaDelimitedList
     Default: '*'
-    Description: CORS AllowOrigins for API Gateway HTTP API
+    Description: Comma-separated CORS AllowOrigins for API Gateway HTTP API and Lambda
   FrontendUrl:
     Type: String
     Default: ''
@@ -23,6 +23,12 @@ Parameters:
     Type: String
     Default: 'true'
     AllowedValues: ['true', 'false']
+  MaxPublicSubscriptions:
+    Type: Number
+    Default: 15
+    MinValue: 0
+    MaxValue: 100
+    Description: Maximum unique SHA-256 hashed emails allowed via public /api/alerts/subscribe
 
 Conditions:
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
@@ -41,10 +47,11 @@ Globals:
         TABLE_ALERT_STATE: !Ref AlertStateTable
         TABLE_ALERTS: !Ref AlertsTable
         SNS_TOPIC_ARN: !Ref AlertsTopic
-        ALLOWED_ORIGINS: !Ref AllowedOrigins
+        ALLOWED_ORIGINS: !Join [',', !Ref AllowedOrigins]
         FRONTEND_URL: !Ref FrontendUrl
         ENVIRONMENT: !Ref Environment
         ALLOW_PUBLIC_SUBSCRIBE: !Ref AllowPublicSubscribe
+        MAX_PUBLIC_SUBSCRIPTIONS: !Ref MaxPublicSubscriptions
         ENABLE_OPEN_METEO: '1'
 
 Resources:
@@ -138,8 +145,7 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins:
-          - !Ref AllowedOrigins
+        AllowOrigins: !Ref AllowedOrigins
         AllowMethods:
           - GET
           - POST
@@ -227,6 +233,62 @@ Resources:
               Mode: 'OFF'
             State: ENABLED
 
+  FogModeDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub '${AWS::StackName}-dashboard'
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "metric",
+              "x": 0, "y": 0, "width": 8, "height": 6,
+              "properties": {
+                "title": "Evaluations & Actionable SNS Sent",
+                "view": "timeSeries",
+                "region": "${AWS::Region}",
+                "stat": "Sum",
+                "period": 60,
+                "metrics": [
+                  ["FogMode", "JourneysEvaluated", "Environment", "${Environment}"],
+                  [".", "AlertsSent", ".", "."]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 8, "y": 0, "width": 8, "height": 6,
+              "properties": {
+                "title": "Fatigue Suppressed (Noise / Hysteresis / Cooldown)",
+                "view": "timeSeries",
+                "region": "${AWS::Region}",
+                "stat": "Sum",
+                "period": 60,
+                "metrics": [
+                  ["FogMode", "AlertsSuppressedNoise", "Environment", "${Environment}"],
+                  [".", "AlertsSuppressedHysteresis", ".", "."],
+                  [".", "AlertsSuppressedCooldown", ".", "."]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 16, "y": 0, "width": 8, "height": 6,
+              "properties": {
+                "title": "Blind Spots & Platform Shifts Caught",
+                "view": "timeSeries",
+                "region": "${AWS::Region}",
+                "stat": "Sum",
+                "period": 60,
+                "metrics": [
+                  ["FogMode", "BlindSpotsCaught", "Environment", "${Environment}"],
+                  [".", "PlatformShiftsCaught", ".", "."]
+                ]
+              }
+            }
+          ]
+        }
+
 Outputs:
   ApiUrl:
     Description: Public API Gateway HTTP API base URL
@@ -246,3 +308,6 @@ Outputs:
     Value: !Ref ApiFunction
   MonitorFunctionName:
     Value: !Ref MonitorFunction
+  DashboardName:
+    Description: CloudWatch dashboard plotting FogMode EMF metrics
+    Value: !Ref FogModeDashboard

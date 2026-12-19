@@ -27,6 +27,7 @@ _RE_REFRESH = re.compile(r"^/api/journeys/([^/]+)/refresh$")
 _RE_STEP = re.compile(r"^/api/journeys/([^/]+)/replay/step$")
 _RE_AUTO = re.compile(r"^/api/journeys/([^/]+)/replay/autoplay$")
 _RE_RESET = re.compile(r"^/api/journeys/([^/]+)/replay/reset$")
+_RE_WEATHER = re.compile(r"^/api/journeys/([^/]+)/weather-mode$")
 
 
 def _get_default_service() -> FogModeService:
@@ -217,6 +218,14 @@ def dispatch(event: dict[str, Any], service: FogModeService) -> dict[str, Any]:
         m = _RE_RESET.match(path)
         if m and method == "POST":
             return _resp(200, service.reset_replay(m.group(1)))
+        m = _RE_WEATHER.match(path)
+        if m and method == "POST":
+            body = _parse_json_body(event)
+            return _resp(
+                200,
+                service.set_weather_mode(m.group(1), str(body.get("mode") or "")),
+                request_origin=req_origin,
+            )
         m = _RE_JOURNEY.match(path)
         if m:
             if method == "GET":

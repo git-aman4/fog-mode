@@ -231,5 +231,6 @@ def build_emf_payload(
 
 def emit_emf_metrics(metrics: dict[str, int], environment: str | None = None) -> str:
     line = json.dumps(build_emf_payload(metrics, environment=environment), separators=(",", ":"))
+    # Intentional stdout JSON: AWS CloudWatch automatically ingests EMF log lines as metrics.
     print(line, flush=True)
     return line
