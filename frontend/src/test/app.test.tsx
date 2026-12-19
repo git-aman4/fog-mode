@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AlternativeOption, BaselineTick, RiskAssessment, Station } from '../api/types';
 import { AlternativesPanel } from '../components/AlternativesPanel';
 import { BaselineTimelineStrip } from '../components/BaselineTimelineStrip';
@@ -7,6 +9,7 @@ import { BufferUncertaintyBar } from '../components/BufferUncertaintyBar';
 import { PlatformMapSvg } from '../components/PlatformMapSvg';
 import { SemaphoreSignal } from '../components/SemaphoreSignal';
 import { StatusPill } from '../components/StatusPill';
+import { PlannerPage } from '../pages/PlannerPage';
 
 const sampleAssessment: RiskAssessment = {
   status: 'WATCH',
@@ -183,5 +186,107 @@ describe('Fog Mode UI components', () => {
     render(<BaselineTimelineStrip ticks={ticks} selectedTick={3} onSelectTick={onSelect} />);
     fireEvent.click(screen.getByRole('button', { name: /Tick 7: Fog Mode BLIND_SPOT/i }));
     expect(onSelect).toHaveBeenCalledWith(7);
+  });
+});
+
+describe('PlannerPage interactions', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('filters replay stubs by corridor and blocks duplicate origin/hub submissions', async () => {
+    const stationsPayload = {
+      source: 'curated-sample',
+      stations: [
+        sampleCnb,
+        { code: 'NDLS', name: 'New Delhi', platforms: 16, islands: [[1, 2]], has_elevator: true, lat: 28.64, lon: 77.22 },
+        { code: 'BSB', name: 'Varanasi Junction', platforms: 9, islands: [[1, 2]], has_elevator: true, lat: 25.33, lon: 82.99 },
+      ],
+    };
+    const metaPayload = {
+      provider: 'replay-sim',
+      is_simulated: true,
+      timetable_source: 'curated-sample',
+      weather_source: 'open-meteo',
+      weather_attribution: 'Open-Meteo',
+      thresholds: {},
+      mobility_profiles: [{ id: 'heavy_winter_luggage', label: 'Heavy luggage', multiplier: 1.35 }],
+      extra_cushions: [0, 5, 10],
+      disclaimer: 'Sample data',
+      scenarios: [
+        {
+          scenario_id: 'fog_night',
+          title: 'Fog Night Replay',
+          description: 'North India fog demo',
+          origin: 'NDLS',
+          interchange_station: 'CNB',
+          destination: 'BSB',
+          leg1_train_no: '12420S',
+          leg2_train_no: '12560S',
+          passenger_profile: 'heavy_winter_luggage',
+          extra_cushion_min: 0,
+          fog_visibility_m: 180,
+          total_ticks: 10,
+        },
+        {
+          scenario_id: 'mumbai_dadar_rush',
+          title: 'Mumbai Local Rush',
+          description: 'Dadar transfer demo',
+          origin: 'BVI',
+          interchange_station: 'DDR',
+          destination: 'KYN',
+          leg1_train_no: 'WR90412S',
+          leg2_train_no: 'CR95309S',
+          passenger_profile: 'solo_light',
+          extra_cushion_min: 0,
+          fog_visibility_m: 1500,
+          total_ticks: 8,
+        },
+      ],
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes('/api/meta')
+          ? metaPayload
+          : url.includes('/api/stations')
+            ? stationsPayload
+            : url.includes('/api/journeys')
+              ? { journeys: [] }
+              : { trains: [] };
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }),
+    );
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <PlannerPage onToast={vi.fn()} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('Fog Night Replay')).toBeInTheDocument();
+    expect(screen.getByText('Mumbai Local Rush')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Mumbai Locals/i }));
+    await waitFor(() => {
+      expect(screen.queryByText('Fog Night Replay')).not.toBeInTheDocument();
+    });
+    expect(screen.getByText('Mumbai Local Rush')).toBeInTheDocument();
+    expect(screen.getByText('02')).toBeInTheDocument();
+
+    // Duplicate origin and hub triggers inline validation error
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: 'CNB' } });
+    fireEvent.click(screen.getByRole('button', { name: /Track Journey/i }));
+    expect(
+      await screen.findByText('Origin, interchange hub, and destination must all be distinct stations.'),
+    ).toBeInTheDocument();
   });
 });

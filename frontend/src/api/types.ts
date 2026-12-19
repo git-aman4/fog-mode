@@ -47,6 +47,7 @@ export interface Journey {
   p_miss: number;
   data_quality: string;
   scenario_id: string | null;
+  weather_mode?: 'preset' | 'live';
   replay_tick: number;
   autoplay: boolean;
   notify_email: string | null;

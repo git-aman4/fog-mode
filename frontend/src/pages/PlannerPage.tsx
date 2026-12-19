@@ -28,6 +28,7 @@ export function PlannerPage({
   const [profile, setProfile] = useState('heavy_winter_luggage');
   const [cushion, setCushion] = useState(0);
   const [email, setEmail] = useState('');
+  const [corridor, setCorridor] = useState<'all' | 'north' | 'mumbai'>('all');
   const [formErr, setFormErr] = useState<string | null>(null);
 
   const leg1Query = useQuery({
@@ -122,6 +123,13 @@ export function PlannerPage({
   const stations = stationsData?.stations ?? [];
   const journeys = journeysData?.journeys ?? [];
   const scenarios = meta?.scenarios ?? [];
+  const getCorridor = (scenarioId: string): 'north' | 'mumbai' =>
+    scenarioId.startsWith('mumbai_') ? 'mumbai' : 'north';
+  const northCount = scenarios.filter((s) => getCorridor(s.scenario_id) === 'north').length;
+  const mumbaiCount = scenarios.filter((s) => getCorridor(s.scenario_id) === 'mumbai').length;
+  const visibleScenarios = scenarios
+    .map((sc, idx) => ({ sc, idx }))
+    .filter(({ sc }) => corridor === 'all' || getCorridor(sc.scenario_id) === corridor);
 
   return (
     <div className="stack-lg page-enter">
@@ -148,13 +156,44 @@ export function PlannerPage({
             <div className="row-between">
               <span className="section-kicker">Load a Replay Tape</span>
               <span className="mono muted" style={{ fontSize: 11 }}>
-                {scenarios.length} curated scenarios
+                {visibleScenarios.length} / {scenarios.length} scenarios
               </span>
             </div>
 
+            <div className="corridor-tabs" role="tablist" aria-label="Filter replay scenarios by corridor">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={corridor === 'all'}
+                className={`corridor-tab ${corridor === 'all' ? 'active' : ''}`}
+                onClick={() => setCorridor('all')}
+              >
+                All ({scenarios.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={corridor === 'north'}
+                className={`corridor-tab ${corridor === 'north' ? 'active' : ''}`}
+                onClick={() => setCorridor('north')}
+              >
+                North India Fog ({northCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={corridor === 'mumbai'}
+                className={`corridor-tab ${corridor === 'mumbai' ? 'active' : ''}`}
+                onClick={() => setCorridor('mumbai')}
+              >
+                Mumbai Locals ({mumbaiCount})
+              </button>
+            </div>
+
             <div className="stub-list">
-              {scenarios.map((sc, idx) => {
+              {visibleScenarios.map(({ sc, idx }) => {
                 const isFeatured = sc.scenario_id === 'fog_night';
+                const scCorridor = getCorridor(sc.scenario_id);
                 return (
                   <button
                     key={sc.scenario_id}
@@ -165,6 +204,9 @@ export function PlannerPage({
                   >
                     <span className="stub-index">{String(idx + 1).padStart(2, '0')}</span>
                     <span style={{ minWidth: 0 }}>
+                      <span className="stub-corridor">
+                        {scCorridor === 'mumbai' ? 'Mumbai Suburban · WR / CR / HB' : 'Indo-Gangetic Winter Fog'}
+                      </span>
                       <span className="stub-title" style={{ display: 'block' }}>
                         {sc.title}
                       </span>
@@ -245,7 +287,7 @@ export function PlannerPage({
                 >
                   {stations.map((s) => (
                     <option key={s.code} value={s.code}>
-                      {s.code} · {s.name} ({s.platforms} PF)
+                      {s.code} ({s.platforms} PF) · {s.name}
                     </option>
                   ))}
                 </select>

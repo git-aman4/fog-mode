@@ -121,6 +121,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ enabled }),
     }),
+  setWeatherMode: (id: string, mode: 'preset' | 'live') =>
+    request<{ journey: Journey; assessment: RiskAssessment; alternatives: AlternativeOption[] }>(
+      `/api/journeys/${encodeURIComponent(id)}/weather-mode`,
+      { method: 'POST', body: JSON.stringify({ mode }) },
+    ),
   resetReplay: (id: string) =>
     request<{ journey: Journey; assessment: RiskAssessment; baseline_comparison: BaselineComparison | null }>(
       `/api/journeys/${encodeURIComponent(id)}/replay/reset`,

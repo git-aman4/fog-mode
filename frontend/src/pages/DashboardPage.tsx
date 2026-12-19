@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, RefreshCw, WifiOff } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, ApiError } from '../api/client';
 import type { AlternativeOption } from '../api/types';
 import { AlternativesPanel } from '../components/AlternativesPanel';
 import { BufferUncertaintyBar } from '../components/BufferUncertaintyBar';
@@ -41,7 +41,14 @@ export function DashboardPage({
         onToast(`Alert held (${formatStatusLabel(res.decision.action)})`, 'info');
       }
     },
-    onError: (e) => onToast(e instanceof Error ? e.message : 'Step failed', 'error'),
+    onError: (e) => {
+      if (e instanceof ApiError && e.status === 409) {
+        invalidate();
+        onToast('Synced with background EventBridge tick.', 'info');
+        return;
+      }
+      onToast(e instanceof Error ? e.message : 'Step failed', 'error');
+    },
   });
 
   const refreshMut = useMutation({
@@ -63,6 +70,20 @@ export function DashboardPage({
         'info',
       );
     },
+  });
+
+  const weatherMut = useMutation({
+    mutationFn: (mode: 'preset' | 'live') => api.setWeatherMode(id!, mode),
+    onSuccess: (res) => {
+      invalidate();
+      onToast(
+        res.journey.weather_mode === 'live'
+          ? `Live weather active (${res.assessment.weather.source}).`
+          : 'Scenario fog preset restored.',
+        'info',
+      );
+    },
+    onError: (e) => onToast(e instanceof Error ? e.message : 'Weather toggle failed', 'error'),
   });
 
   const resetMut = useMutation({
@@ -122,6 +143,7 @@ export function DashboardPage({
     assessment.weather.fog_label === 'FOG' || assessment.weather.fog_label === 'DENSE_FOG';
   const isDense = assessment.weather.fog_label === 'DENSE_FOG';
   const pfShifted = lastLog?.action === 'PLATFORM_SHIFT_AT_RISK';
+  const weatherMode = journey.weather_mode ?? 'preset';
 
   const boardRiskColor =
     assessment.status === 'SAFE'
@@ -295,6 +317,22 @@ export function DashboardPage({
             </span>
 
             <span className="row-wrap" style={{ gap: 12 }}>
+              {journey.scenario_id && (
+                <button
+                  type="button"
+                  disabled={weatherMut.isPending}
+                  onClick={() => weatherMut.mutate(weatherMode === 'live' ? 'preset' : 'live')}
+                  className="board-toggle"
+                  aria-label="Toggle live Open-Meteo weather"
+                  title="Switch between deterministic scenario fog preset and live Open-Meteo visibility"
+                >
+                  {weatherMut.isPending
+                    ? 'WX...'
+                    : weatherMode === 'live'
+                      ? `WX: LIVE (${assessment.weather.source === 'open-meteo' ? 'OPEN-METEO' : 'CLEAR'})`
+                      : 'WX: PRESET FOG'}
+                </button>
+              )}
               {!journey.scenario_id && (
                 <button
                   type="button"
