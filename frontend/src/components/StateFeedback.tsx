@@ -1,13 +1,13 @@
-import { AlertCircle, CloudRainWind } from 'lucide-react';
+import { AlertCircle, TrainFront } from 'lucide-react';
 
 export function LoadingCard({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="card stack-sm" aria-busy="true" aria-label="Loading">
+    <div className="sheet stack-sm" aria-busy="true" aria-label="Loading">
       {Array.from({ length: lines }).map((_, idx) => (
         <div
           key={idx}
           className="skeleton"
-          style={{ width: idx === 0 ? '45%' : idx === lines - 1 ? '72%' : '100%' }}
+          style={{ width: idx === 0 ? '42%' : idx === lines - 1 ? '70%' : '100%' }}
         />
       ))}
     </div>
@@ -28,7 +28,7 @@ export function ErrorBanner({
         <span>{message}</span>
       </span>
       {onRetry && (
-        <button type="button" className="btn btn-sm btn-ghost" onClick={onRetry}>
+        <button type="button" className="btn btn-sm btn-quiet" onClick={onRetry}>
           Retry
         </button>
       )}
@@ -46,10 +46,12 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="card empty-state">
-      <CloudRainWind size={32} color="var(--accent-frost)" aria-hidden="true" />
-      <h3>{title}</h3>
-      <p className="muted" style={{ maxWidth: 420 }}>
+    <div className="empty-state">
+      <TrainFront size={26} color="var(--ink-muted)" aria-hidden="true" />
+      <h3 className="display" style={{ fontSize: 22, textTransform: 'uppercase' }}>
+        {title}
+      </h3>
+      <p className="muted" style={{ maxWidth: 440, fontSize: 13.5 }}>
         {description}
       </p>
       {action}

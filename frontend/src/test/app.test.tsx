@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { AlternativeOption, BaselineTick, RiskAssessment } from '../api/types';
+import type { AlternativeOption, BaselineTick, RiskAssessment, Station } from '../api/types';
 import { AlternativesPanel } from '../components/AlternativesPanel';
 import { BaselineTimelineStrip } from '../components/BaselineTimelineStrip';
 import { BufferUncertaintyBar } from '../components/BufferUncertaintyBar';
+import { PlatformMapSvg } from '../components/PlatformMapSvg';
+import { SemaphoreSignal } from '../components/SemaphoreSignal';
 import { StatusPill } from '../components/StatusPill';
 
 const sampleAssessment: RiskAssessment = {
@@ -71,20 +73,46 @@ const sampleAssessment: RiskAssessment = {
   },
 };
 
+const sampleCnb: Station = {
+  code: 'CNB',
+  name: 'Kanpur Central',
+  platforms: 10,
+  islands: [[1], [2, 3], [4, 5], [6, 7], [8, 9], [10]],
+  has_elevator: true,
+  lat: 26.4539,
+  lon: 80.3509,
+};
+
 describe('Fog Mode UI components', () => {
   it('renders readable StatusPill labels', () => {
     render(<StatusPill status="PLATFORM_SHIFT_AT_RISK" />);
     expect(screen.getByText('PLATFORM SHIFT AT RISK')).toBeInTheDocument();
   });
 
-  it('renders BufferUncertaintyBar with accessible summary and ghost FOB marker', () => {
+  it('renders BufferUncertaintyBar with accessible summary and collapsible math', () => {
     render(<BufferUncertaintyBar assessment={sampleAssessment} />);
     const svg = screen.getByRole('img');
     expect(svg.getAttribute('aria-label')).toContain('P50 +2.9m');
     expect(svg.getAttribute('aria-label')).toContain('shifted across FOB');
+    expect(screen.getByText('Show calculation details')).toBeInTheDocument();
   });
 
-  it('fires onApply when user clicks Switch to this train', () => {
+  it('renders data-driven PlatformMapSvg showing cross-FOB crossing', () => {
+    render(
+      <PlatformMapSvg station={sampleCnb} pfArr={4} pfDep={10} relation="FAR_CROSS_FOB" />,
+    );
+    const svg = screen.getByRole('img');
+    expect(svg.getAttribute('aria-label')).toContain('Requires crossing foot-overbridge');
+    expect(screen.getByText('FAR FOB')).toBeInTheDocument();
+    expect(screen.getByText('LIFT ACCESS')).toBeInTheDocument();
+  });
+
+  it('renders SemaphoreSignal aspect label', () => {
+    render(<SemaphoreSignal status="BLIND_SPOT" size="board" />);
+    expect(screen.getByRole('img').getAttribute('aria-label')).toContain('BLIND SPOT');
+  });
+
+  it('fires onApply when user clicks Switch on backup train', () => {
     const onApply = vi.fn();
     const opt: AlternativeOption = {
       option_id: '12562S:2026-12-19',
@@ -108,7 +136,7 @@ describe('Fog Mode UI components', () => {
     render(
       <AlternativesPanel alternatives={[opt]} countdownMin={70} applyingId={null} onApply={onApply} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /Switch to this train/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Switch/i }));
     expect(onApply).toHaveBeenCalledWith(opt);
   });
 

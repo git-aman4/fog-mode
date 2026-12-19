@@ -25,18 +25,22 @@ export function ReplayControlBar({
   onSwitchScenario: (id: string) => void;
 }) {
   const done = tick >= totalTicks;
+  const paddedTick = String(tick).padStart(2, '0');
+  const paddedTotal = String(totalTicks).padStart(2, '0');
+
   return (
-    <div className="replay-bar" role="region" aria-label="Replay simulation controls">
+    <div className="tape-bar" role="region" aria-label="Replay simulation controls">
       <div className="row-wrap">
-        <span className="badge-chip sim">
-          TICK {tick} / {totalTicks}
+        <span className="tape-counter">
+          <span className={`tape-dot ${autoplay ? 'playing' : ''}`} aria-hidden="true" />
+          TAPE {paddedTick} / {paddedTotal}
         </span>
         <select
           id="replay-scenario-select"
           name="scenario_id"
           aria-label="Switch replay scenario"
           className="select"
-          style={{ width: 'auto', padding: '5px 10px', fontSize: 12 }}
+          style={{ width: 'auto', padding: '5px 8px', fontSize: 12 }}
           value={scenarioId}
           onChange={(e) => onSwitchScenario(e.target.value)}
         >
@@ -55,8 +59,8 @@ export function ReplayControlBar({
           disabled={stepping || done}
           onClick={onStep}
         >
-          <SkipForward size={14} aria-hidden="true" />
-          {done ? 'Replay Complete' : stepping ? 'Stepping...' : 'Next Update'}
+          <SkipForward size={13} aria-hidden="true" />
+          {done ? 'Tape Complete' : stepping ? 'Stepping...' : 'Step +1'}
         </button>
         <button
           type="button"
@@ -64,11 +68,11 @@ export function ReplayControlBar({
           onClick={onToggleAutoplay}
           title="When enabled, EventBridge Scheduler advances 1 tick per minute"
         >
-          {autoplay ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-          {autoplay ? 'Pause Auto' : 'Auto-Play'}
+          {autoplay ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+          {autoplay ? 'Pause' : 'Auto (1m)'}
         </button>
-        <button type="button" className="btn btn-sm btn-ghost" onClick={onReset}>
-          <RotateCcw size={14} aria-hidden="true" />
+        <button type="button" className="btn btn-sm btn-quiet" onClick={onReset}>
+          <RotateCcw size={13} aria-hidden="true" />
           Reset
         </button>
       </div>

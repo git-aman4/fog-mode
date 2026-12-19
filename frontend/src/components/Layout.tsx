@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAlerts, useAssessment, useJourneys, useMeta } from '../hooks/useQueries';
 import type { ToastItem } from '../hooks/useToast';
 import { ProvenanceBanner } from './ProvenanceBanner';
+import { SemaphoreSignal } from './SemaphoreSignal';
 
 export function Layout({
   children,
@@ -32,22 +33,19 @@ export function Layout({
         weather={activeAssess?.assessment.weather}
       />
 
-      <header className="topbar">
-        <div className="topbar-inner">
+      <header className="masthead">
+        <div className="masthead-inner">
           <NavLink to="/" className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              <Radio size={17} />
-            </span>
+            <SemaphoreSignal size="mini" />
             <span>
-              Fog Mode
-              <span className="brand-sub">Fog-aware rail connection guardian</span>
+              <span className="brand-wordmark">Fog Mode</span>
+              <span className="brand-sub">Winter Rail Connection Dispatch</span>
             </span>
           </NavLink>
 
           <nav className="nav-desktop" aria-label="Primary navigation">
             <NavLink to="/" end className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-              <Compass size={15} />
-              Planner
+              Timetable
             </NavLink>
             {dashPath && auditPath && (
               <>
@@ -56,15 +54,13 @@ export function Layout({
                   end
                   className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
                 >
-                  <Radio size={15} />
-                  Dashboard
+                  Live Board
                 </NavLink>
                 <NavLink
                   to={auditPath}
                   className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
                 >
-                  <GitCompare size={15} />
-                  Why Alerted?
+                  Alert Log
                 </NavLink>
               </>
             )}
@@ -72,9 +68,8 @@ export function Layout({
               to="/alerts"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
-              <Bell size={15} />
-              Alerts
-              {unread > 0 && <span className="nav-count">{unread}</span>}
+              Inbox
+              {unread > 0 && <span className="nav-badge">{unread}</span>}
             </NavLink>
           </nav>
         </div>
@@ -83,8 +78,12 @@ export function Layout({
       <main className="main-content">{children}</main>
 
       <nav className="nav-mobile" aria-label="Mobile navigation">
-        <NavLink to="/" end className={({ isActive }) => `nav-mobile-item ${isActive ? 'active' : ''}`}>
-          <Compass size={18} />
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) => `nav-mobile-item ${isActive ? 'active' : ''}`}
+        >
+          <Compass size={16} aria-hidden="true" />
           Planner
         </NavLink>
         {dashPath ? (
@@ -93,13 +92,13 @@ export function Layout({
             end
             className={({ isActive }) => `nav-mobile-item ${isActive ? 'active' : ''}`}
           >
-            <Radio size={18} />
-            Live
+            <Radio size={16} aria-hidden="true" />
+            Board
           </NavLink>
         ) : (
           <span className="nav-mobile-item disabled" aria-disabled="true">
-            <Radio size={18} />
-            Live
+            <Radio size={16} aria-hidden="true" />
+            Board
           </span>
         )}
         {auditPath ? (
@@ -107,12 +106,12 @@ export function Layout({
             to={auditPath}
             className={({ isActive }) => `nav-mobile-item ${isActive ? 'active' : ''}`}
           >
-            <GitCompare size={18} />
+            <GitCompare size={16} aria-hidden="true" />
             Audit
           </NavLink>
         ) : (
           <span className="nav-mobile-item disabled" aria-disabled="true">
-            <GitCompare size={18} />
+            <GitCompare size={16} aria-hidden="true" />
             Audit
           </span>
         )}
@@ -120,8 +119,8 @@ export function Layout({
           to="/alerts"
           className={({ isActive }) => `nav-mobile-item ${isActive ? 'active' : ''}`}
         >
-          <Bell size={18} />
-          Alerts{unread > 0 ? ` (${unread})` : ''}
+          <Bell size={16} aria-hidden="true" />
+          Inbox{unread > 0 ? ` (${unread})` : ''}
         </NavLink>
       </nav>
 

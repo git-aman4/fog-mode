@@ -1,56 +1,83 @@
-import { Accessibility, AlertTriangle, ArrowRightLeft } from 'lucide-react';
-import type { TransferResult } from '../api/types';
+import { Accessibility, AlertTriangle } from 'lucide-react';
+import type { Station, TransferResult } from '../api/types';
 import { formatPct, formatStatusLabel } from '../utils/format';
+import { PlatformMapSvg } from './PlatformMapSvg';
 
 export function PlatformSensitivityCard({
   transfer,
   stationCode,
+  station,
 }: {
   transfer: TransferResult;
   stationCode: string;
+  station?: Station;
 }) {
   const { sensitivity } = transfer;
 
   return (
-    <div className="card stack-sm">
+    <div className="stack-md">
       <div className="row-between">
-        <span className="section-title">
-          <ArrowRightLeft size={13} style={{ verticalAlign: -2, marginRight: 6 }} />
-          Platform Transfer Model · {stationCode}
-        </span>
-        <span className="badge-chip">{formatStatusLabel(transfer.relation)}</span>
+        <span className="section-kicker">Platform Transfer · {stationCode}</span>
+        <span className="inline-badge">{formatStatusLabel(transfer.relation)}</span>
       </div>
+
+      {station && (
+        <PlatformMapSvg
+          station={station}
+          pfArr={transfer.pf_arr}
+          pfDep={transfer.pf_dep}
+          relation={transfer.relation}
+        />
+      )}
 
       <p className="secondary" style={{ fontSize: 13 }}>
         {transfer.explanation}
       </p>
 
-      <div className="grid-2" style={{ gap: 10 }}>
-        <div className="card-elevated stack-sm" style={{ gap: 4 }}>
-          <span className="stat-label">If same platform</span>
-          <span className="mono" style={{ fontSize: 18, fontWeight: 700, color: 'var(--status-safe)' }}>
-            {sensitivity.same_pf_min.toFixed(1)}m
-          </span>
-          <span className="mono muted" style={{ fontSize: 11 }}>
-            Miss risk: {formatPct(sensitivity.same_pf_pmiss)}
-          </span>
+      <div
+        className="grid-2"
+        style={{
+          gap: 0,
+          borderTop: '1px solid var(--rule)',
+          borderBottom: '1px solid var(--rule)',
+        }}
+      >
+        <div style={{ padding: '12px 12px 12px 0' }}>
+          <div className="section-kicker">Same Platform</div>
+          <div
+            className="display"
+            style={{ fontSize: 28, fontWeight: 800, color: 'var(--signal-safe)', lineHeight: 1.05 }}
+          >
+            {sensitivity.same_pf_min.toFixed(1)} min
+          </div>
+          <div className="mono muted" style={{ fontSize: 11 }}>
+            Miss risk {formatPct(sensitivity.same_pf_pmiss)}
+          </div>
         </div>
 
-        <div className="card-elevated stack-sm" style={{ gap: 4 }}>
-          <span className="stat-label">If shifted far cross-FOB</span>
-          <span className="mono" style={{ fontSize: 18, fontWeight: 700, color: 'var(--status-high)' }}>
-            {sensitivity.cross_fob_min.toFixed(1)}m
-          </span>
-          <span className="mono muted" style={{ fontSize: 11 }}>
-            Miss risk: {formatPct(sensitivity.cross_fob_pmiss)}
-          </span>
+        <div
+          style={{
+            padding: '12px 0 12px 14px',
+            borderLeft: '1px solid var(--rule)',
+          }}
+        >
+          <div className="section-kicker">Far Cross-FOB</div>
+          <div
+            className="display"
+            style={{ fontSize: 28, fontWeight: 800, color: 'var(--signal-danger)', lineHeight: 1.05 }}
+          >
+            {sensitivity.cross_fob_min.toFixed(1)} min
+          </div>
+          <div className="mono muted" style={{ fontSize: 11 }}>
+            Miss risk {formatPct(sensitivity.cross_fob_pmiss)}
+          </div>
         </div>
       </div>
 
       {transfer.elevator_penalty_min > 0 && (
-        <div className="row-wrap muted" style={{ fontSize: 12 }}>
-          <Accessibility size={14} color="var(--status-watch)" />
-          <span>+{transfer.elevator_penalty_min}m added: station lacks elevator access.</span>
+        <div className="row-wrap secondary" style={{ fontSize: 12 }}>
+          <Accessibility size={14} color="var(--signal-warn)" aria-hidden="true" />
+          <span>+{transfer.elevator_penalty_min}m step-free penalty (no elevator).</span>
         </div>
       )}
 

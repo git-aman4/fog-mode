@@ -8,8 +8,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg-canvas);
-  color: var(--text-primary);
+  background-color: var(--paper);
+  color: var(--ink);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
@@ -17,11 +17,12 @@ body {
   min-height: 100%;
 }
 
+/* Subtle matte paper-grain crosshatch texture (barely perceptible, tactile!) */
 body {
   background-image:
-    radial-gradient(ellipse 900px 420px at 50% -120px, rgba(108, 200, 245, 0.14), transparent 70%),
-    radial-gradient(ellipse 600px 340px at 90% 10%, rgba(245, 185, 66, 0.06), transparent 65%);
-  background-attachment: fixed;
+    linear-gradient(to right, rgba(21, 22, 20, 0.024) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(21, 22, 20, 0.024) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 h1,
@@ -45,8 +46,13 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-frost);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+.display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 .mono {
@@ -55,11 +61,11 @@ select {
 }
 
 .muted {
-  color: var(--text-muted);
+  color: var(--ink-muted);
 }
 
 .secondary {
-  color: var(--text-secondary);
+  color: var(--ink-secondary);
 }
 
 .sr-only {
@@ -74,11 +80,92 @@ select {
   border: 0;
 }
 
+/* Mechanical Keyframes */
+@keyframes pageReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes flapSettle {
+  0% {
+    opacity: 0.2;
+    transform: perspective(360px) rotateX(-68deg);
+  }
+  65% {
+    opacity: 1;
+    transform: perspective(360px) rotateX(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(360px) rotateX(0deg);
+  }
+}
+
+@keyframes fogDrift {
+  0% {
+    transform: translateX(-12%);
+  }
+  50% {
+    transform: translateX(12%);
+  }
+  100% {
+    transform: translateX(-12%);
+  }
+}
+
+@keyframes walkTrace {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes signalPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes toastSlide {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shimmerPaper {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

@@ -1,13 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowRight,
-  Clock,
-  CloudFog,
-  GitCompare,
-  RefreshCw,
-  TrainFront,
-  WifiOff,
-} from 'lucide-react';
+import { ArrowRight, RefreshCw, WifiOff } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { AlternativeOption } from '../api/types';
@@ -15,9 +7,10 @@ import { AlternativesPanel } from '../components/AlternativesPanel';
 import { BufferUncertaintyBar } from '../components/BufferUncertaintyBar';
 import { PlatformSensitivityCard } from '../components/PlatformSensitivityCard';
 import { ReplayControlBar } from '../components/ReplayControlBar';
+import { SemaphoreSignal } from '../components/SemaphoreSignal';
 import { ErrorBanner, LoadingCard } from '../components/StateFeedback';
 import { StatusPill } from '../components/StatusPill';
-import { useAssessment, useMeta } from '../hooks/useQueries';
+import { useAssessment, useMeta, useStations } from '../hooks/useQueries';
 import { formatIstTime, formatPct, formatSignedMin, formatStatusLabel } from '../utils/format';
 
 export function DashboardPage({
@@ -29,6 +22,7 @@ export function DashboardPage({
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: meta } = useMeta();
+  const { data: stationsData } = useStations();
   const { data, isLoading, isError, error, refetch } = useAssessment(id);
 
   const invalidate = () => {
@@ -42,9 +36,9 @@ export function DashboardPage({
     onSuccess: (res) => {
       invalidate();
       if (res.alert_created) {
-        onToast(`SNS Alert sent: ${formatStatusLabel(res.alert_created.event_type)}`, 'success');
+        onToast(`SNS Alert: ${formatStatusLabel(res.alert_created.event_type)}`, 'success');
       } else if (res.decision.action.startsWith('SUPPRESSED_')) {
-        onToast(`Held alert (${formatStatusLabel(res.decision.action)})`, 'info');
+        onToast(`Alert held (${formatStatusLabel(res.decision.action)})`, 'info');
       }
     },
     onError: (e) => onToast(e instanceof Error ? e.message : 'Step failed', 'error'),
@@ -54,7 +48,7 @@ export function DashboardPage({
     mutationFn: () => api.refreshJourney(id!),
     onSuccess: () => {
       invalidate();
-      onToast('Assessment refreshed.', 'info');
+      onToast('Board refreshed.', 'info');
     },
   });
 
@@ -64,7 +58,7 @@ export function DashboardPage({
       invalidate();
       onToast(
         res.journey.autoplay
-          ? 'Auto-Play enabled (EventBridge steps 1 tick/min in AWS).'
+          ? 'Auto-Play on (EventBridge ticks 1/min in AWS).'
           : 'Auto-Play paused.',
         'info',
       );
@@ -75,7 +69,7 @@ export function DashboardPage({
     mutationFn: () => api.resetReplay(id!),
     onSuccess: () => {
       invalidate();
-      onToast('Replay reset to Tick 1.', 'info');
+      onToast('Tape reset to 01.', 'info');
     },
   });
 
@@ -91,10 +85,7 @@ export function DashboardPage({
     mutationFn: (opt: AlternativeOption) => api.applyAlternative(id!, opt.option_id),
     onSuccess: (res, opt) => {
       invalidate();
-      onToast(
-        `Switched Leg 2 to ${opt.train_no} — status is now ${res.assessment.status}!`,
-        'success',
-      );
+      onToast(`Switched Leg 2 to ${opt.train_no} — status ${res.assessment.status}`, 'success');
     },
     onError: (e) => onToast(e instanceof Error ? e.message : 'Swap failed', 'error'),
   });
@@ -125,20 +116,45 @@ export function DashboardPage({
   const leg2 = journey.legs[1];
   const lastLog = alertState.decision_log[alertState.decision_log.length - 1];
   const scenarioInfo = meta?.scenarios.find((s) => s.scenario_id === journey.scenario_id);
+  const hubStation = stationsData?.stations.find((s) => s.code === journey.interchange_station);
 
-  const pmissColor =
+  const isFoggy =
+    assessment.weather.fog_label === 'FOG' || assessment.weather.fog_label === 'DENSE_FOG';
+  const isDense = assessment.weather.fog_label === 'DENSE_FOG';
+  const pfShifted = lastLog?.action === 'PLATFORM_SHIFT_AT_RISK';
+
+  const boardRiskColor =
     assessment.status === 'SAFE'
-      ? 'var(--status-safe)'
+      ? '#4ade80'
       : assessment.status === 'WATCH'
-        ? 'var(--status-watch)'
+        ? '#f5b83d'
         : assessment.status === 'HIGH_RISK'
-          ? 'var(--status-high)'
+          ? '#fb923c'
           : assessment.status === 'UNKNOWN'
-            ? 'var(--status-unknown)'
-            : 'var(--status-critical)';
+            ? '#a6a192'
+            : '#f87171';
+
+  const verdictTone =
+    lastLog?.action === 'SAFE' ||
+    lastLog?.action === 'RECOVERED' ||
+    lastLog?.action === 'ALTERNATIVE_APPLIED'
+      ? 'tone-safe'
+      : lastLog?.action === 'BLIND_SPOT' ||
+          lastLog?.action === 'IN_APP_WATCH' ||
+          lastLog?.action?.startsWith('SUPPRESSED_')
+        ? 'tone-warn'
+        : lastLog?.action === 'CRITICAL' ||
+            lastLog?.action === 'MISSED' ||
+            lastLog?.action === 'PLATFORM_SHIFT_AT_RISK' ||
+            lastLog?.action === 'HIGH_RISK'
+          ? 'tone-danger'
+          : '';
+
+  const signalDisplayStatus =
+    lastLog?.action === 'BLIND_SPOT' ? 'BLIND_SPOT' : assessment.status;
 
   return (
-    <div className="stack-lg">
+    <div className="stack-md page-enter">
       {isError && (
         <div className="offline-banner" role="status">
           <WifiOff size={16} aria-hidden="true" />
@@ -149,202 +165,217 @@ export function DashboardPage({
         </div>
       )}
 
-      {/* Header card */}
-      <section className="card stack-md">
-        <div className="row-between">
-          <div className="stack-sm" style={{ gap: 4 }}>
-            <div className="row-wrap">
-              <span className="route-code">
-                {journey.origin} → {journey.interchange_station} → {journey.destination}
-              </span>
-              <StatusPill status={assessment.status} />
-              <StatusPill status={assessment.uncertainty.data_quality} />
+      {/* BAND 1 + BAND 2: Signature Overhead Indian Railways LED Board + Tape Controller */}
+      <section>
+        <div className="departure-board">
+          {isFoggy && <div className={`fog-veil ${isDense ? 'dense' : ''}`} aria-hidden="true" />}
+
+          <div className="board-body">
+            <div>
+              <div className="board-route">
+                <span>{journey.origin}</span>
+                <span className="board-route-arrow" aria-hidden="true">
+                  →
+                </span>
+                <span>{journey.interchange_station}</span>
+                <span className="board-route-arrow" aria-hidden="true">
+                  →
+                </span>
+                <span>{journey.destination}</span>
+              </div>
+
+              <div className="board-legs">
+                <div className="board-leg-box">
+                  <div className="row-between">
+                    <span className="board-leg-no">{leg1.train_no}</span>
+                    <span className="board-leg-pf">PF {assessment.transfer.pf_arr ?? '?'}</span>
+                  </div>
+                  <div
+                    className="mono"
+                    style={{ fontSize: 11.5, color: 'var(--board-muted)', marginTop: 4 }}
+                  >
+                    {leg1.from_station} → {leg1.to_station} · EXP{' '}
+                    <span
+                      key={`arr-${journey.replay_tick}-${assessment.uncertainty.mu_delay_min}`}
+                      className="board-flap"
+                      style={{ color: 'var(--board-chalk)', fontWeight: 600 }}
+                    >
+                      {formatIstTime(assessment.uncertainty.mu_arr_utc).replace(' IST', '')}{' '}
+                      ({formatSignedMin(assessment.uncertainty.mu_delay_min)})
+                    </span>
+                  </div>
+                </div>
+
+                <ArrowRight size={16} color="#6b685a" className="board-leg-arrow" aria-hidden="true" />
+
+                <div className="board-leg-box">
+                  <div className="row-between">
+                    <span className="board-leg-no">{leg2.train_no}</span>
+                    <span
+                      key={`pf2-${assessment.transfer.pf_dep}`}
+                      className={`board-leg-pf board-flap ${pfShifted ? 'shifted' : ''}`}
+                    >
+                      PF {assessment.transfer.pf_dep ?? '?'}
+                    </span>
+                  </div>
+                  <div
+                    className="mono"
+                    style={{ fontSize: 11.5, color: 'var(--board-muted)', marginTop: 4 }}
+                  >
+                    {leg2.from_station} → {leg2.to_station} · DEP{' '}
+                    <span style={{ color: 'var(--board-chalk)', fontWeight: 600 }}>
+                      {formatIstTime(leg2.sched_dep_utc).replace(' IST', '')}
+                    </span>{' '}
+                    · XFER {assessment.transfer.p50_min.toFixed(0)}M
+                  </div>
+                </div>
+              </div>
             </div>
-            <p className="secondary" style={{ fontSize: 13 }}>
-              {journey.label} · Last evaluated {formatIstTime(assessment.evaluated_at_utc)}
-            </p>
+
+            {/* Right: 3-Aspect Semaphore Lamp + Giant Miss Risk */}
+            <div className="board-signal-cluster">
+              <SemaphoreSignal status={signalDisplayStatus} size="board" />
+              <div className="stack-xs">
+                <span
+                  className="mono"
+                  style={{
+                    fontSize: 10,
+                    letterSpacing: '0.08em',
+                    color: 'var(--board-muted)',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Miss Risk
+                </span>
+                <span
+                  key={`pmiss-${journey.replay_tick}-${assessment.p_miss}`}
+                  className="board-pmiss board-flap"
+                  style={{ color: boardRiskColor }}
+                >
+                  {formatPct(assessment.p_miss)}
+                </span>
+                <span
+                  className="mono"
+                  style={{ fontSize: 11, fontWeight: 700, color: boardRiskColor }}
+                >
+                  {formatStatusLabel(signalDisplayStatus)}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="miss-risk-box">
-            <span className="stat-label" style={{ display: 'block' }}>
-              Miss Risk
+          <div className="board-meta-strip">
+            <span className="row-wrap" style={{ gap: '8px 16px' }}>
+              <span>
+                {assessment.weather.fog_label.replace('_', ' ')}
+                {assessment.weather.visibility_m !== null ? (
+                  <>
+                    {' '}
+                    <strong>{Math.round(assessment.weather.visibility_m)}M</strong>
+                  </>
+                ) : null}
+              </span>
+              <span>
+                PING{' '}
+                <strong>
+                  {assessment.uncertainty.age_min !== null
+                    ? `${assessment.uncertainty.age_min.toFixed(0)}M AGO`
+                    : 'NONE'}
+                </strong>{' '}
+                ({formatStatusLabel(assessment.uncertainty.data_quality)})
+              </span>
+              {assessment.decision_countdown_min !== null && (
+                <span>
+                  BACKUP IN <strong>{assessment.decision_countdown_min.toFixed(0)}M</strong>
+                </span>
+              )}
+              <span>
+                EVAL <strong>{formatIstTime(assessment.evaluated_at_utc)}</strong>
+              </span>
             </span>
-            <span className="pmiss-big" style={{ color: pmissColor }}>
-              {formatPct(assessment.p_miss)}
+
+            <span className="row-wrap" style={{ gap: 12 }}>
+              {!journey.scenario_id && (
+                <button
+                  type="button"
+                  onClick={() => refreshMut.mutate()}
+                  disabled={refreshMut.isPending}
+                  style={{
+                    background: 'none',
+                    border: 0,
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                  className="board-link"
+                >
+                  <RefreshCw size={12} aria-hidden="true" />
+                  Refresh
+                </button>
+              )}
+              <Link to={`/journeys/${journey.journey_id}/audit`} className="board-link">
+                Compare vs Naive
+                {comp ? ` (${comp.false_alarms_suppressed} quiet · ${comp.blind_spots_caught} gap)` : ''}
+                <ArrowRight size={13} aria-hidden="true" />
+              </Link>
             </span>
           </div>
         </div>
 
-        <div className="row-wrap">
-          <span className="badge-chip">
-            <CloudFog size={12} aria-hidden="true" />
-            {assessment.weather.fog_label.replace('_', ' ')}
-            {assessment.weather.visibility_m !== null
-              ? ` (${Math.round(assessment.weather.visibility_m)}m)`
-              : ''}
-            {' · '}fog ×{assessment.weather.fog_factor.toFixed(1)}
-          </span>
-          {assessment.decision_countdown_min !== null && (
-            <span className="badge-chip live">
-              <Clock size={12} aria-hidden="true" />
-              {assessment.decision_countdown_min.toFixed(0)}m to reliable backup
-            </span>
-          )}
-          <Link to={`/journeys/${journey.journey_id}/audit`} className="btn btn-sm">
-            <GitCompare size={14} aria-hidden="true" />
-            Why Alerted?
-            {comp && (
-              <span className="mono muted">
-                ({comp.false_alarms_suppressed} suppressed · {comp.blind_spots_caught} blind spot)
-              </span>
-            )}
-          </Link>
-          {!journey.scenario_id && (
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={refreshMut.isPending}
-              onClick={() => refreshMut.mutate()}
-            >
-              <RefreshCw size={13} aria-hidden="true" />
-              Refresh
-            </button>
-          )}
-        </div>
-
-        {lastLog && (
-          <div className="card-elevated row-between" style={{ gap: 10 }}>
-            <div className="stack-sm" style={{ gap: 2 }}>
-              <span className="stat-label">Latest Gate Decision</span>
-              <span className="secondary" style={{ fontSize: 13 }}>
-                {lastLog.reason}
-              </span>
-            </div>
-            <div className="row-wrap">
-              <StatusPill status={lastLog.action} />
-              {lastLog.send_sns && <span className="badge-chip sim">SNS SENT</span>}
-            </div>
-          </div>
+        {journey.scenario_id && scenarioInfo && (
+          <ReplayControlBar
+            scenarioId={journey.scenario_id}
+            tick={journey.replay_tick}
+            totalTicks={scenarioInfo.total_ticks}
+            autoplay={journey.autoplay}
+            stepping={stepMut.isPending}
+            scenarios={meta?.scenarios ?? []}
+            onStep={() => stepMut.mutate()}
+            onToggleAutoplay={() => autoMut.mutate(!journey.autoplay)}
+            onReset={() => resetMut.mutate()}
+            onSwitchScenario={(sid) => switchScenarioMut.mutate(sid)}
+          />
         )}
       </section>
 
-      {/* Replay Bar */}
-      {journey.scenario_id && scenarioInfo && (
-        <ReplayControlBar
-          scenarioId={journey.scenario_id}
-          tick={journey.replay_tick}
-          totalTicks={scenarioInfo.total_ticks}
-          autoplay={journey.autoplay}
-          stepping={stepMut.isPending}
-          scenarios={meta?.scenarios ?? []}
-          onStep={() => stepMut.mutate()}
-          onToggleAutoplay={() => autoMut.mutate(!journey.autoplay)}
-          onReset={() => resetMut.mutate()}
-          onSwitchScenario={(sid) => switchScenarioMut.mutate(sid)}
-        />
+      {/* Plain-English Dispatch Verdict */}
+      {lastLog && (
+        <section className={`verdict-strip ${verdictTone}`} aria-live="polite">
+          <div className="stack-xs" style={{ gap: 3 }}>
+            <span className="section-kicker">Dispatch Note</span>
+            <p style={{ fontSize: 14, color: 'var(--ink)' }}>{lastLog.reason}</p>
+          </div>
+          <div className="row-wrap">
+            <StatusPill status={lastLog.action} />
+            {lastLog.send_sns && <span className="inline-badge inverted">SNS SENT</span>}
+          </div>
+        </section>
       )}
 
-      {/* Hero Buffer Uncertainty SVG */}
-      <section className="card stack-md">
+      {/* BAND 3: Engraved Vernier Margin Scale */}
+      <section className="sheet stack-sm">
         <BufferUncertaintyBar assessment={assessment} />
-        <hr className="divider" />
-        <p className="mono secondary" style={{ fontSize: 12 }}>
-          {assessment.explanation}
-        </p>
-        {assessment.leg2_delay_note && (
-          <p className="warning-note">{assessment.leg2_delay_note}</p>
-        )}
+        {assessment.leg2_delay_note && <p className="warning-note">{assessment.leg2_delay_note}</p>}
       </section>
 
-      {/* Two Leg Cards */}
-      <section className="grid-2">
-        <div className="card stack-sm">
-          <div className="row-between">
-            <span className="section-title">
-              <TrainFront size={13} style={{ verticalAlign: -2, marginRight: 6 }} />
-              Leg 1 · Incoming
-            </span>
-            <span className="badge-chip">PF {assessment.transfer.pf_arr ?? '?'}</span>
-          </div>
-          <div>
-            <span className="mono" style={{ fontWeight: 700, fontSize: 16 }}>
-              {leg1.train_no}
-            </span>{' '}
-            <span className="secondary">{leg1.train_name}</span>
-          </div>
-          <div className="row-between mono" style={{ fontSize: 13 }}>
-            <span>
-              {leg1.from_station} {formatIstTime(leg1.sched_dep_utc)}
-            </span>
-            <ArrowRight size={13} aria-hidden="true" />
-            <span>
-              {leg1.to_station} {formatIstTime(leg1.sched_arr_utc)}
-            </span>
-          </div>
-          <div className="row-between" style={{ fontSize: 12 }}>
-            <span className="muted">Expected arrival</span>
-            <span className="mono" style={{ fontWeight: 600 }}>
-              {formatIstTime(assessment.uncertainty.mu_arr_utc)} (
-              {formatSignedMin(assessment.uncertainty.mu_delay_min)})
-            </span>
-          </div>
-          <div className="row-between" style={{ fontSize: 12 }}>
-            <span className="muted">Last valid ping age</span>
-            <span className="mono">
-              {assessment.uncertainty.age_min !== null
-                ? `${assessment.uncertainty.age_min.toFixed(0)}m ago`
-                : 'No ping yet'}
-            </span>
-          </div>
+      {/* BAND 4: Hairline 2-Column Split — Station Track Map | Backup Timetable */}
+      <section className="board-split">
+        <div className="board-split-pane">
+          <PlatformSensitivityCard
+            transfer={assessment.transfer}
+            stationCode={journey.interchange_station}
+            station={hubStation}
+          />
         </div>
 
-        <div className="card stack-sm">
-          <div className="row-between">
-            <span className="section-title">
-              <TrainFront size={13} style={{ verticalAlign: -2, marginRight: 6 }} />
-              Leg 2 · Onward Home
-            </span>
-            <span className="badge-chip">PF {assessment.transfer.pf_dep ?? '?'}</span>
-          </div>
-          <div>
-            <span className="mono" style={{ fontWeight: 700, fontSize: 16 }}>
-              {leg2.train_no}
-            </span>{' '}
-            <span className="secondary">{leg2.train_name}</span>
-          </div>
-          <div className="row-between mono" style={{ fontSize: 13 }}>
-            <span>
-              {leg2.from_station} {formatIstTime(leg2.sched_dep_utc)}
-            </span>
-            <ArrowRight size={13} aria-hidden="true" />
-            <span>
-              {leg2.to_station} {formatIstTime(leg2.sched_arr_utc)}
-            </span>
-          </div>
-          <div className="row-between" style={{ fontSize: 12 }}>
-            <span className="muted">Typical transfer</span>
-            <span className="mono">
-              {assessment.transfer.p50_min.toFixed(1)}m (P90 {assessment.transfer.p90_min.toFixed(1)}m)
-            </span>
-          </div>
-          <div className="row-between" style={{ fontSize: 12 }}>
-            <span className="muted">Mobility profile</span>
-            <span className="mono">×{assessment.transfer.mobility_mult.toFixed(2)}</span>
-          </div>
+        <div className="board-split-pane">
+          <AlternativesPanel
+            alternatives={alternatives}
+            countdownMin={assessment.decision_countdown_min}
+            applyingId={applyMut.isPending ? (applyMut.variables?.option_id ?? null) : null}
+            onApply={(opt) => applyMut.mutate(opt)}
+          />
         </div>
       </section>
-
-      <PlatformSensitivityCard
-        transfer={assessment.transfer}
-        stationCode={journey.interchange_station}
-      />
-
-      <AlternativesPanel
-        alternatives={alternatives}
-        countdownMin={assessment.decision_countdown_min}
-        applyingId={applyMut.isPending ? (applyMut.variables?.option_id ?? null) : null}
-        onApply={(opt) => applyMut.mutate(opt)}
-      />
     </div>
   );
 }

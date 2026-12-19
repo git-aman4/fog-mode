@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Clock } from 'lucide-react';
+import { ArrowRight, Clock } from 'lucide-react';
 import type { AlternativeOption } from '../api/types';
 import { formatIstTime, formatPct, formatSignedMin, formatStatusLabel } from '../utils/format';
 
@@ -14,80 +14,94 @@ export function AlternativesPanel({
   onApply: (option: AlternativeOption) => void;
 }) {
   return (
-    <div className="card stack-md">
+    <div className="stack-md">
       <div className="row-between">
         <div>
-          <span className="section-title">Backup Onward Trains</span>
-          <p className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-            Ranked with the exact same fog uncertainty &amp; platform transfer model.
+          <span className="section-kicker">Onward Backup Timetable</span>
+          <p className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>
+            Ranked with the same fog uncertainty &amp; platform crossing model.
           </p>
         </div>
         {countdownMin !== null && (
-          <span className="badge-chip live">
-            <Clock size={12} aria-hidden="true" />
-            {countdownMin.toFixed(0)}m to backup cutoff
+          <span className="inline-badge">
+            <Clock size={11} style={{ verticalAlign: -1, marginRight: 4 }} aria-hidden="true" />
+            {countdownMin.toFixed(0)}m to cutoff
           </span>
         )}
       </div>
 
       {alternatives.length === 0 ? (
         <p className="muted" style={{ fontSize: 13 }}>
-          No feasible onward trains found inside the 12-hour window for the current arrival estimate.
+          No feasible onward trains found inside the 12-hour window for the current arrival
+          estimate.
         </p>
       ) : (
-        <div className="alt-grid">
+        <div style={{ borderTop: '2px solid var(--rule-strong)' }}>
           {alternatives.map((opt) => {
             const isBest = opt.tag === 'BEST_OPTION';
+            const fillColor =
+              opt.p_catch >= 0.85 ? 'var(--signal-safe)' : 'var(--signal-warn)';
             return (
               <div
                 key={opt.option_id}
-                className={`alt-card ${isBest ? 'best' : opt.tight ? 'tight' : ''}`}
+                className={`backup-row ${opt.tight ? 'tight' : ''}`}
               >
-                <div className="row-between">
-                  <div>
-                    <span className="mono" style={{ fontWeight: 700, fontSize: 15 }}>
+                <div className="backup-pf-plate" aria-label={`Platform ${opt.platform ?? 'unknown'}`}>
+                  <span>PF</span>
+                  <span>{opt.platform ?? '?'}</span>
+                </div>
+
+                <div className="stack-xs" style={{ gap: 4 }}>
+                  <div className="row-wrap" style={{ gap: 6 }}>
+                    <span className="mono" style={{ fontWeight: 700, fontSize: 14 }}>
                       {opt.train_no}
-                    </span>{' '}
+                    </span>
                     <span className="secondary" style={{ fontSize: 13 }}>
                       {opt.train_name}
                     </span>
+                    {opt.tag && (
+                      <span className={`inline-badge ${isBest ? 'inverted' : ''}`}>
+                        {formatStatusLabel(opt.tag)}
+                      </span>
+                    )}
                   </div>
-                  {opt.tag && (
-                    <span className={`badge-chip ${isBest ? 'live' : opt.tight ? 'sim' : ''}`}>
-                      {formatStatusLabel(opt.tag)}
+
+                  <div className="row-wrap mono" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                    <span>
+                      {formatIstTime(opt.dep_utc).replace(' IST', '')} →{' '}
+                      {formatIstTime(opt.arr_utc)}
                     </span>
-                  )}
-                </div>
+                    <span className="muted">·</span>
+                    <span className="muted">buf {formatSignedMin(opt.buffer_p50_min)}</span>
+                    <span className="muted">·</span>
+                    <span className="muted">
+                      {opt.extra_travel_min >= 0
+                        ? `+${opt.extra_travel_min}m`
+                        : `${opt.extra_travel_min}m`}{' '}
+                      arr
+                    </span>
+                  </div>
 
-                <div className="row-between mono" style={{ fontSize: 13 }}>
-                  <span>
-                    {formatIstTime(opt.dep_utc)} <ArrowRight size={12} style={{ verticalAlign: -1 }} />{' '}
-                    {formatIstTime(opt.arr_utc)}
-                  </span>
-                  <span className="badge-chip">PF {opt.platform ?? '?'}</span>
+                  <div className="row-wrap" style={{ gap: 8 }}>
+                    <div className="odds-track" aria-hidden="true">
+                      <div
+                        className="odds-fill"
+                        style={{
+                          width: `${Math.round(opt.p_catch * 100)}%`,
+                          background: fillColor,
+                        }}
+                      />
+                    </div>
+                    <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: fillColor }}>
+                      {formatPct(opt.p_catch)} catch
+                    </span>
+                    {opt.tight && (
+                      <span className="mono" style={{ fontSize: 10.5, color: 'var(--signal-warn)' }}>
+                        (TIGHT)
+                      </span>
+                    )}
+                  </div>
                 </div>
-
-                <div className="row-between" style={{ fontSize: 12 }}>
-                  <span
-                    className="mono"
-                    style={{
-                      fontWeight: 700,
-                      color: opt.p_catch >= 0.85 ? 'var(--status-safe)' : 'var(--status-watch)',
-                    }}
-                  >
-                    {formatPct(opt.p_catch)} catch odds
-                  </span>
-                  <span className="mono muted">
-                    buf {formatSignedMin(opt.buffer_p50_min)} ·{' '}
-                    {opt.extra_travel_min >= 0 ? `+${opt.extra_travel_min}m` : `${opt.extra_travel_min}m`} arr
-                  </span>
-                </div>
-
-                {opt.tight && (
-                  <p style={{ fontSize: 11, color: '#fde68a' }}>
-                    Tight connection — consider BEST OPTION or SAFEST instead.
-                  </p>
-                )}
 
                 <button
                   type="button"
@@ -95,8 +109,8 @@ export function AlternativesPanel({
                   disabled={applyingId !== null}
                   onClick={() => onApply(opt)}
                 >
-                  <CheckCircle2 size={14} aria-hidden="true" />
-                  {applyingId === opt.option_id ? 'Switching...' : 'Switch to this train'}
+                  {applyingId === opt.option_id ? 'Saving...' : 'Switch'}
+                  <ArrowRight size={12} aria-hidden="true" />
                 </button>
               </div>
             );

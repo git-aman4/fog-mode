@@ -1,4 +1,3 @@
-import { AlertTriangle, CloudFog } from 'lucide-react';
 import type { WeatherReading } from '../api/types';
 
 export function ProvenanceBanner({
@@ -12,30 +11,22 @@ export function ProvenanceBanner({
 }) {
   const weatherIsLive = weather?.source === 'open-meteo';
   return (
-    <div className="provenance-bar" role="note" aria-label="Data provenance disclosure">
-      <div className="provenance-inner">
-        <span className="provenance-group">
-          <AlertTriangle size={13} aria-hidden="true" />
-          <span>
-            {isSimulated
-              ? 'Simulated replay rail feed — not official IRCTC/NTES live data.'
-              : 'External live rail feed active.'}
+    <div className="utility-ticker" role="note" aria-label="Data provenance disclosure">
+      <div className="utility-ticker-inner">
+        <span className="ticker-tags">
+          <span className={`ticker-tag ${isSimulated ? 'amber' : 'green'}`}>
+            {isSimulated ? 'SIMULATED REPLAY FEED' : 'LIVE RAIL FEED'}
           </span>
-        </span>
-        <span className="provenance-group">
-          <span className={`badge-chip ${isSimulated ? 'sim' : 'live'}`}>
-            {isSimulated ? 'REPLAY SIMULATED' : 'LIVE FEED'}
-          </span>
-          <span className="badge-chip">{timetableSource.toUpperCase()}</span>
+          <span className="ticker-tag">{timetableSource.toUpperCase()}</span>
           {weather && (
-            <span className={`badge-chip ${weatherIsLive ? 'live' : ''}`}>
-              <CloudFog size={11} aria-hidden="true" />
+            <span className={`ticker-tag ${weatherIsLive ? 'green' : ''}`}>
               {weatherIsLive
-                ? 'WEATHER · OPEN-METEO'
-                : `WEATHER · ${weather.fog_label.replace('_', ' ')}`}
+                ? 'OPEN-METEO LIVE FOG'
+                : `${weather.fog_label.replace('_', ' ')}${weather.visibility_m !== null ? ` ${Math.round(weather.visibility_m)}M` : ''}`}
             </span>
           )}
         </span>
+        <span style={{ whiteSpace: 'nowrap' }}>Not official IRCTC / NTES live data</span>
       </div>
     </div>
   );
