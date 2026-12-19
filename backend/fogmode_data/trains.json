@@ -1,6 +1,6 @@
 {
   "source": "curated-sample",
-  "disclaimer": "Curated sample corridor timetable inspired by winter Indo-Gangetic connections; not official IRCTC or NTES schedules.",
+  "disclaimer": "Curated sample timetables inspired by Indo-Gangetic winter fog routes and Mumbai Suburban WR/CR/Harbour locals; not official IRCTC, NTES, or UTS schedules.",
   "trains": [
     {
       "train_no": "12420S",
@@ -128,6 +128,104 @@
       "stops": [
         {"station": "PRYJ", "arr_min": null, "dep_min": 2010, "platform": 2},
         {"station": "BSB", "arr_min": 2150, "dep_min": null, "platform": 1}
+      ]
+    },
+    {
+      "train_no": "WR90412S",
+      "train_name": "Borivali-CCG Fast Local (Sample)",
+      "stops": [
+        {"station": "BVI", "arr_min": null, "dep_min": 470, "platform": 4},
+        {"station": "ADH", "arr_min": 491, "dep_min": 492, "platform": 5},
+        {"station": "DDR", "arr_min": 510, "dep_min": 511, "platform": 6},
+        {"station": "CCG", "arr_min": 528, "dep_min": null, "platform": 1}
+      ]
+    },
+    {
+      "train_no": "WR90416S",
+      "train_name": "Borivali-CCG Slow Local (Sample)",
+      "stops": [
+        {"station": "BVI", "arr_min": null, "dep_min": 478, "platform": 1},
+        {"station": "ADH", "arr_min": 506, "dep_min": 507, "platform": 2},
+        {"station": "DDR", "arr_min": 529, "dep_min": 530, "platform": 1},
+        {"station": "CCG", "arr_min": 552, "dep_min": null, "platform": 3}
+      ]
+    },
+    {
+      "train_no": "WR90501S",
+      "train_name": "CCG-Borivali Fast Local (Sample)",
+      "stops": [
+        {"station": "CCG", "arr_min": null, "dep_min": 490, "platform": 2},
+        {"station": "DDR", "arr_min": 508, "dep_min": 510, "platform": 4},
+        {"station": "ADH", "arr_min": 530, "dep_min": 532, "platform": 6},
+        {"station": "BVI", "arr_min": 554, "dep_min": null, "platform": 5}
+      ]
+    },
+    {
+      "train_no": "CR95309S",
+      "train_name": "CSMT-Kalyan Fast Local (Sample)",
+      "stops": [
+        {"station": "CSMT", "arr_min": null, "dep_min": 524, "platform": 5},
+        {"station": "DDR", "arr_min": 538, "dep_min": 540, "platform": 7},
+        {"station": "KYN", "arr_min": 598, "dep_min": null, "platform": 4}
+      ]
+    },
+    {
+      "train_no": "CR95311S",
+      "train_name": "Dadar-Kalyan Fast Local (Sample)",
+      "stops": [
+        {"station": "DDR", "arr_min": null, "dep_min": 546, "platform": 10},
+        {"station": "KYN", "arr_min": 604, "dep_min": null, "platform": 2}
+      ]
+    },
+    {
+      "train_no": "CR95315S",
+      "train_name": "CSMT-Kalyan Semi-Fast (Sample)",
+      "stops": [
+        {"station": "CSMT", "arr_min": null, "dep_min": 536, "platform": 3},
+        {"station": "DDR", "arr_min": 554, "dep_min": 556, "platform": 8},
+        {"station": "KYN", "arr_min": 616, "dep_min": null, "platform": 5}
+      ]
+    },
+    {
+      "train_no": "CR95321S",
+      "train_name": "CSMT-Kalyan Slow Local (Sample)",
+      "stops": [
+        {"station": "CSMT", "arr_min": null, "dep_min": 548, "platform": 6},
+        {"station": "DDR", "arr_min": 566, "dep_min": 568, "platform": 9},
+        {"station": "KYN", "arr_min": 642, "dep_min": null, "platform": 1}
+      ]
+    },
+    {
+      "train_no": "CR95104S",
+      "train_name": "Kalyan-CSMT Fast Local (Sample)",
+      "stops": [
+        {"station": "KYN", "arr_min": null, "dep_min": 460, "platform": 3},
+        {"station": "DDR", "arr_min": 518, "dep_min": 520, "platform": 9},
+        {"station": "CSMT", "arr_min": 536, "dep_min": null, "platform": 4}
+      ]
+    },
+    {
+      "train_no": "HB98017S",
+      "train_name": "CSMT-Panvel Harbour (Sample)",
+      "stops": [
+        {"station": "CSMT", "arr_min": null, "dep_min": 560, "platform": 1},
+        {"station": "PNVL", "arr_min": 640, "dep_min": null, "platform": 3}
+      ]
+    },
+    {
+      "train_no": "HB98021S",
+      "train_name": "CSMT-Panvel Harbour Next (Sample)",
+      "stops": [
+        {"station": "CSMT", "arr_min": null, "dep_min": 574, "platform": 2},
+        {"station": "PNVL", "arr_min": 654, "dep_min": null, "platform": 4}
+      ]
+    },
+    {
+      "train_no": "HB98027S",
+      "train_name": "CSMT-Panvel Harbour Safe (Sample)",
+      "stops": [
+        {"station": "CSMT", "arr_min": null, "dep_min": 590, "platform": 1},
+        {"station": "PNVL", "arr_min": 670, "dep_min": null, "platform": 2}
       ]
     }
   ]

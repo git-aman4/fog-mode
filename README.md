@@ -125,7 +125,7 @@ ALERT_EMAIL="YOUR_EMAIL@EXAMPLE.COM" bash infra/cloudshell_zip_deploy.sh
 
 ## Honest Data Provenance & Attribution
 
-- **Timetable (`curated-sample`):** 8 stations (`NDLS`, `ANVT`, `ALJN`, `TDL`, `CNB`, `LKO`, `PRYJ`, `BSB`) and 14 trains inspired by winter Indo-Gangetic connections — **not** official IRCTC/NTES schedules. Approximate platform island topologies for simulation.
+- **Timetable (`curated-sample`):** 15 stations and 25 trains spanning both the **Indo-Gangetic winter fog belt** (`NDLS`, `ANVT`, `ALJN`, `TDL`, `CNB`, `LKO`, `PRYJ`, `BSB`) and **Mumbai Suburban WR / CR / Harbour locals** (`CCG`, `CSMT`, `DDR`, `ADH`, `BVI`, `KYN`, `PNVL`) — **not** official IRCTC/NTES/UTS schedules. Approximate platform island topologies for simulation.
 - **Train live updates (`replay-sim`):** Deterministic scenario replay clearly badged as `REPLAY SIMULATED` on every screen and inside SNS emails. A drop-in `ExternalRailProviderStub` is included for future licensed API keys.
 - **Weather visibility (`open-meteo`):** Optional live visibility and WMO weather codes (`45` fog, `48` depositing rime fog) from [Open-Meteo.com](https://open-meteo.com/) under **CC BY 4.0** (with scenario preset / clear fallback).
 - **SMS note:** India SMS requires TRAI DLT entity/template registration and AWS SMS sandbox approval; **Amazon SNS Email** runs live globally with zero DLT blocker.

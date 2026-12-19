@@ -129,7 +129,9 @@ export function PlannerPage({
       <section className="planner-split">
         <div className="stack-lg">
           <div className="stack-sm">
-            <span className="section-kicker">North India Fog Corridor · Dec 2026</span>
+            <span className="section-kicker">
+              North India Fog &amp; Mumbai Suburban · Dec 2026
+            </span>
             <h1 className="poster-title">
               Two trains.
               <br />

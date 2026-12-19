@@ -33,12 +33,15 @@ def test_parse_utc_round_trip_and_invalid():
 
 
 def test_catalog_validates_all_seed_entities(catalog: Catalog):
-    assert len(catalog.station_list) == 8
-    assert len(catalog.train_list) == 14
-    assert len(catalog.scenario_list) == 3
+    assert len(catalog.station_list) == 15
+    assert len(catalog.train_list) == 25
+    assert len(catalog.scenario_list) == 5
     assert catalog.get_station("TDL").has_elevator is False
     assert catalog.get_station("CNB").platforms == 10
+    assert catalog.get_station("DDR").platforms == 15
     assert catalog.timetable_source == "curated-sample"
     assert catalog.leg_arrival_platform("12556S", "CNB") == 6
     res = catalog.search_trains("NDLS", "CNB", "2026-12-19")
     assert any(r["train_no"] == "12420S" for r in res)
+    wr = catalog.search_trains("BVI", "DDR", "2026-12-19")
+    assert any(r["train_no"] == "WR90412S" for r in wr)

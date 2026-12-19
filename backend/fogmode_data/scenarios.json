@@ -63,6 +63,47 @@
         {"tick": 2, "eval_rel_min": -20, "emit_obs": true, "delay_min": 22, "pf_arr": 4, "pf_dep": 5, "cancelled": false, "note": "Delay grows to +22m; still SAFE on same island PF 4 -> PF 5."},
         {"tick": 3, "eval_rel_min": -12, "emit_obs": true, "delay_min": 22, "pf_arr": 1, "pf_dep": 10, "cancelled": false, "note": "Same +22m delay, but shuffled to PF 1 -> PF 10 (26.6m assisted cross-FOB transfer). Flips HIGH_RISK!"}
       ]
+    },
+    {
+      "scenario_id": "mumbai_dadar_rush",
+      "title": "Mumbai Local Rush · BVI → DDR → KYN",
+      "description": "Morning coastal haze across Dadar WR → CR: false spike, 18m live-tracker drop, then sudden CR PF 7 → PF 12 bridge scramble.",
+      "origin": "BVI",
+      "interchange_station": "DDR",
+      "destination": "KYN",
+      "leg1_train_no": "WR90412S",
+      "leg2_train_no": "CR95309S",
+      "passenger_profile": "solo_light",
+      "extra_cushion_min": 0,
+      "fog_visibility_m": 1500,
+      "ticks": [
+        {"tick": 1, "eval_rel_min": -25, "emit_obs": true, "delay_min": 3, "pf_arr": 6, "pf_dep": 7, "cancelled": false, "note": "WR fast local leaving Borivali on time in light morning mist."},
+        {"tick": 2, "eval_rel_min": -18, "emit_obs": true, "delay_min": 6, "pf_arr": 6, "pf_dep": 7, "cancelled": false, "note": "Short outer hold near Andheri; transfer still comfortable."},
+        {"tick": 3, "eval_rel_min": -13, "emit_obs": true, "delay_min": 40, "pf_arr": 6, "pf_dep": 7, "cancelled": false, "note": "Crowd-sourced tracker glitches to +40m. Fog Mode widens uncertainty and suppresses false alarm."},
+        {"tick": 4, "eval_rel_min": -8, "emit_obs": true, "delay_min": 8, "pf_arr": 6, "pf_dep": 7, "cancelled": false, "note": "Snaps back to +8m; single glitch confirmed as noise."},
+        {"tick": 5, "eval_rel_min": -2, "emit_obs": true, "delay_min": 14, "pf_arr": 6, "pf_dep": 7, "cancelled": false, "note": "Slowing past Bandra; crosses into WATCH (kept in-app)."},
+        {"tick": 6, "eval_rel_min": 16, "emit_obs": false, "delay_min": null, "pf_arr": null, "pf_dep": 7, "cancelled": false, "note": "18-minute tracker outage approaching Dadar. Fog Mode emits honest BLIND_SPOT warning."},
+        {"tick": 7, "eval_rel_min": 20, "emit_obs": true, "delay_min": 17, "pf_arr": 6, "pf_dep": 12, "cancelled": false, "note": "Central local reassigned from PF 7 → PF 12 across Dadar FOB. Triggers PLATFORM_SHIFT_AT_RISK!"},
+        {"tick": 8, "eval_rel_min": 24, "emit_obs": true, "delay_min": 16, "pf_arr": 6, "pf_dep": 12, "cancelled": false, "note": "Minor approach jitter suppressed by cooldown; CR95315S backup ready."}
+      ]
+    },
+    {
+      "scenario_id": "mumbai_harbour_link",
+      "title": "Mumbai Harbour Link · KYN → CSMT → PNVL",
+      "description": "Tight 24-minute Mainline → Harbour transfer at CSMT with heavy luggage; modest +12m delay breaks connection with two later Harbour backups.",
+      "origin": "KYN",
+      "interchange_station": "CSMT",
+      "destination": "PNVL",
+      "leg1_train_no": "CR95104S",
+      "leg2_train_no": "HB98017S",
+      "passenger_profile": "heavy_winter_luggage",
+      "extra_cushion_min": 0,
+      "fog_visibility_m": 2500,
+      "ticks": [
+        {"tick": 1, "eval_rel_min": -20, "emit_obs": true, "delay_min": 2, "pf_arr": 4, "pf_dep": 1, "cancelled": false, "note": "Fast local crossing Thane-Mulund; CSMT Harbour transfer viable."},
+        {"tick": 2, "eval_rel_min": -10, "emit_obs": true, "delay_min": 10, "pf_arr": 4, "pf_dep": 1, "cancelled": false, "note": "Slowing past Byculla; tight 24m gap shrinks into risk territory."},
+        {"tick": 3, "eval_rel_min": -2, "emit_obs": true, "delay_min": 14, "pf_arr": 4, "pf_dep": 1, "cancelled": false, "note": "Delayed on CSMT outer signal — switch to HB98021S or HB98027S Harbour local."}
+      ]
     }
   ]
 }

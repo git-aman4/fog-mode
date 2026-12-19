@@ -137,3 +137,40 @@ def test_weather_open_meteo_cache_and_fallback(cnb):
     fallback = get_weather_for_station(cnb, t0, http_get=boom)
     assert fallback.source == "default-clear"
     assert fallback.fog_label == "CLEAR"
+
+
+def test_mumbai_dadar_rush_and_harbour_link(catalog):
+    sc = catalog.get_scenario("mumbai_dadar_rush")
+    leg1 = catalog.build_leg_snapshot(
+        sc.leg1_train_no, sc.origin, sc.interchange_station, "2026-12-19"
+    )
+    leg2 = catalog.build_leg_snapshot(
+        sc.leg2_train_no, sc.interchange_station, sc.destination, "2026-12-19"
+    )
+    hub = catalog.get_station("DDR")
+    weather = weather_from_preset(hub.code, sc.fog_visibility_m, parse_utc(leg1.sched_arr_utc))
+
+    comp = run_scenario_baseline_comparison(catalog, sc, leg1, leg2, hub, sc.destination, weather)
+    by_tick = {t["tick"]: t for t in comp.ticks}
+    assert by_tick[1]["fogmode_band"] == "SAFE"
+    assert by_tick[3]["fogmode_action"] == "SUPPRESSED_NOISE"
+    assert by_tick[6]["fogmode_action"] == "BLIND_SPOT"
+    assert by_tick[6]["fogmode_send_sns"] is True
+    assert by_tick[7]["fogmode_action"] == "PLATFORM_SHIFT_AT_RISK"
+    assert by_tick[7]["fogmode_send_sns"] is True
+    assert by_tick[8]["fogmode_send_sns"] is False
+
+    hb_sc = catalog.get_scenario("mumbai_harbour_link")
+    hb_l1 = catalog.build_leg_snapshot(
+        hb_sc.leg1_train_no, hb_sc.origin, hb_sc.interchange_station, "2026-12-19"
+    )
+    hb_l2 = catalog.build_leg_snapshot(
+        hb_sc.leg2_train_no, hb_sc.interchange_station, hb_sc.destination, "2026-12-19"
+    )
+    csmt = catalog.get_station("CSMT")
+    hb_w = weather_from_preset(csmt.code, hb_sc.fog_visibility_m, parse_utc(hb_l1.sched_arr_utc))
+    hb_comp = run_scenario_baseline_comparison(
+        catalog, hb_sc, hb_l1, hb_l2, csmt, hb_sc.destination, hb_w
+    )
+    assert hb_comp.ticks[-1]["fogmode_pmiss"] > 0.50
+    assert hb_comp.ticks[-1]["top_alt_train_no"] in ("HB98021S", "HB98027S")
