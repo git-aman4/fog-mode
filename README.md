@@ -1,11 +1,21 @@
 # Fog Mode
 
-**Fog-aware rail connection guardian for two-leg winter journeys — built on AWS (`EventBridge Scheduler` · `Lambda` · `DynamoDB` · `SNS` · `API Gateway` · `CloudWatch EMF` · `S3 / CloudFront`).**
+**Fog- and platform-shift-aware rail connection guardian for two-leg journeys — built on AWS (`EventBridge Scheduler` · `Lambda` · `DynamoDB` · `SNS` · `API Gateway` · `CloudWatch EMF + Dashboard` · `Amplify / S3 + CloudFront`).**
 
 > *"You're taking two trains home and your first train is running late. Enter both legs of the trip and get a heads-up if your connection is at risk, with the next service you could take."*
 > **The hard part:** Deciding **when** to send an alert when train updates are patchy and the time it takes to change platforms varies.
 
 Built from scratch for **Winter Hacks (Bharat Builds Tour — WeMakeDevs × AWS Builder Center, Dec 17–20, 2026)**.
+
+## Screenshots
+
+| Timetable & Corridor-Filtered Replay Stubs | Live Board — Kanpur Tick 8 (`PLATFORM_SHIFT_AT_RISK`) |
+|---|---|
+| ![Planner view](docs/screenshots/01-planner.png) | ![Kanpur Tick 8](docs/screenshots/02-kanpur-tick8.png) |
+
+| Mumbai Suburban — Dadar 8-Island Cross-FOB (`DDR`) | Alert Log — Fog Mode vs Naive Rule |
+|---|---|
+| ![Dadar Mumbai](docs/screenshots/03-dadar-mumbai.png) | ![Audit Log](docs/screenshots/04-audit-log.png) |
 
 ---
 
@@ -28,7 +38,7 @@ Alert timing for missed train connections is a **safety- and fatigue-sensitive d
 4. **6-Rule Alert-Gating State Machine (`gating.py`):**
    - Glitch suppression · Hysteresis (2 consecutive fresh recovery pings) · 15-min cooldown/dedupe · `BLIND_SPOT` silence escalation · Decision-deadline urgency window (`> 4h` keeps `HIGH_RISK` in-app) · Platform-shift cooldown bypass (`PLATFORM_SHIFT_AT_RISK`).
 5. **Naive vs Fog Mode Comparator (`baseline.py`):**
-   - Replays prefix slices (zero look-ahead bias!) through a naive fixed `15m` transfer + binary `10m` stale cutoff side-by-side in the **Why Alerted?** view.
+   - Replays prefix slices (zero look-ahead bias!) through a naive fixed `15m` transfer + binary `10m` stale cutoff side-by-side in the **Alert Log (`Compare vs Naive`)** view.
 
 ---
 
@@ -43,7 +53,7 @@ flowchart LR
   MonFn --> Core
   ApiFn --> DDB[("DynamoDB\n4 PAY_PER_REQUEST tables\n+ TTL on observations")]
   MonFn --> DDB
-  MonFn --> CW["CloudWatch EMF\nCustom Metrics"]
+  MonFn --> CW["CloudWatch EMF\n+ FogModeDashboard"]
   MonFn --> SNS["Amazon SNS Topic\n(MessageAttributes FilterPolicy)"]
   SNS --> Email["Email Inbox\n(Zero DLT needed)"]
   Core -.->|"Optional cached HTTPS"| Weather["Open-Meteo API\n(CC BY 4.0)"]
@@ -52,22 +62,24 @@ flowchart LR
 - **Zero SQLite→DynamoDB rewrite:** `fogmode_store` abstracts `MemoryStore`, `JsonFileStore`, and `DynamoStore` behind one Protocol.
 - **Zero Docker needed:** `backend/` ships only pure Python + built-in Lambda `boto3` runtime (`< 80 KB` zip).
 - **Optimistic locking:** Conditional `replay_tick = :expected` writes prevent duplicate SNS emails when a manual `Step` races EventBridge `autoplay`.
-- **ASCII-safe SNS subjects** + `MessageAttributes` `FilterPolicy` on both CloudFormation and dynamic `/api/alerts/subscribe`.
+- **ASCII-safe SNS subjects** + `MessageAttributes` `FilterPolicy` on both CloudFormation and dynamic `/api/alerts/subscribe` (capped via `MAX_PUBLIC_SUBSCRIPTIONS` using SHA-256 email hashes — zero plaintext emails stored in DynamoDB).
+- **Live weather toggle on replays:** Switch any replay journey between deterministic `PRESET FOG` and live `Open-Meteo` visibility via `POST /api/journeys/{id}/weather-mode`.
 
 ---
 
 ## Repository Layout
 
 - `backend/fogmode_core/` — Pure stdlib engine (uncertainty, platforms, risk, gating, alternatives, baseline, weather, catalog).
-- `backend/fogmode_data/` — Curated Indo-Gangetic corridor (`stations.json`, `trains.json`, `scenarios.json`).
+- `backend/fogmode_data/` — Curated **Indo-Gangetic** & **Mumbai Suburban WR/CR/Harbour** dataset (`stations.json`, `trains.json`, `scenarios.json` — 15 stations, 25 trains, 5 scenarios).
 - `backend/fogmode_store/` — `JourneyStore` protocol + Memory, JSON-file, and DynamoDB implementations.
 - `backend/fogmode_providers/` — `ReplayFogProvider` + `ExternalRailProviderStub` (env-configured).
 - `backend/fogmode_handlers/` — `api.py`, `monitor.py`, `notify.py`, `service.py`.
-- `backend/tests/` — 31 unit & integration tests.
+- `backend/tests/` — 36 unit & integration tests.
 - `backend_local/dev_server.py` — Thin FastAPI shim invoking the exact same Lambda dispatcher locally.
-- `infra/` — `template.yaml` (AWS SAM), `samconfig.toml.example`, `deploy_frontend.ps1`, `cloudshell_zip_deploy.sh`.
-- `frontend/` — Mobile-first React + Vite + TypeScript app (4 views + bespoke inline SVGs + Vitest tests).
+- `infra/` — `template.yaml` (AWS SAM, 12 resources incl. `FogModeDashboard`), `samconfig.toml.example`, `deploy_frontend.ps1`, `cloudshell_zip_deploy.sh`, `HOSTING.md`.
+- `frontend/` — Swiss timetable × Indian Railways platform board React + Vite + TypeScript UI (`SemaphoreSignal`, data-driven `PlatformMapSvg`, engraved Vernier `BufferUncertaintyBar`, `BaselineTimelineStrip`, corridor-filtered replay ticket stubs, 7 Vitest tests).
 - `docs/` — `DEMO_SCRIPT.md` and `SUBMISSION_WRITEUP.md`.
+- `.github/workflows/ci.yml` — Automated Ruff, pytest, TypeScript, Vitest, and Vite build CI.
 
 ---
 
@@ -91,7 +103,7 @@ npm.cmd run build
 npm.cmd run dev
 ```
 
-Open `http://localhost:5173` and click **Launch Fog Night Demo**.
+Open `http://localhost:5173` and click **ticket stub `01` — Fog Night Replay** (or switch the corridor filter to **Mumbai Locals** to load **`04` — Mumbai Local Rush · BVI → DDR → KYN**).
 
 ---
 
@@ -105,7 +117,7 @@ sam deploy --guided `
   --stack-name fog-mode `
   --region ap-south-1 `
   --capabilities CAPABILITY_IAM `
-  --parameter-overrides "AlertEmail=YOUR_EMAIL@EXAMPLE.COM AllowedOrigins=* Environment=prod AllowPublicSubscribe=true"
+  --parameter-overrides "AlertEmail=YOUR_EMAIL@EXAMPLE.COM AllowedOrigins=* Environment=prod AllowPublicSubscribe=true MaxPublicSubscriptions=15"
 ```
 Confirm the **AWS Notification - Subscription Confirmation** email (check Spam/Promotions).
 
@@ -119,6 +131,8 @@ Deploy frontend to **S3 + CloudFront**:
 Upload the repo to CloudShell and run:
 ```bash
 ALERT_EMAIL="YOUR_EMAIL@EXAMPLE.COM" bash infra/cloudshell_zip_deploy.sh
+# After deploying Amplify/CloudFront, lock CORS & email deep links in one pass:
+ALERT_EMAIL="YOUR_EMAIL@EXAMPLE.COM" ALLOWED_ORIGINS="https://your-app.amplifyapp.com" FRONTEND_URL="https://your-app.amplifyapp.com" bash infra/cloudshell_zip_deploy.sh
 ```
 
 ---
