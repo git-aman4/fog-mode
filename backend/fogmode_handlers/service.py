@@ -16,7 +16,11 @@ from fogmode_core.constants import (
     BLIND_SPOT_MIN_PMISS,
     DATA_SOURCE_TIMETABLE,
     EVAL_INTERVAL_ACTIVE_MIN,
+    EVAL_INTERVAL_LIVE_ACTIVE_MIN,
+    EVAL_INTERVAL_LIVE_SAFE_MIN,
     EVAL_INTERVAL_SAFE_MIN,
+    LIVE_POLL_LEAD_MIN,
+    LIVE_POLL_TAIL_MIN,
     MAX_EMAIL_LEN,
     MAX_LABEL_LEN,
     MOBILITY_LABELS,
@@ -40,6 +44,7 @@ from fogmode_core.models import (
 from fogmode_core.time_utils import (
     add_minutes,
     default_replay_service_date,
+    expand_stop_utc,
     fmt_utc,
     fmt_utc_compact,
     now_utc,
@@ -47,6 +52,14 @@ from fogmode_core.time_utils import (
     parse_utc,
 )
 from fogmode_core.weather import get_weather_for_station
+from fogmode_providers.railradar_client import (
+    RailRadarAuthError,
+    RailRadarClient,
+    RailRadarError,
+    RailRadarNotFound,
+)
+from fogmode_providers.railradar_provider import RailRadarProvider
+from fogmode_providers.railradar_timetable import LiveTimetable, hydrate_catalog
 from fogmode_providers.replay_provider import ReplayFogProvider
 from fogmode_store.protocol import JourneyStore
 
@@ -145,10 +158,23 @@ class FogModeService:
         notifier: SnsNotifier | None = None,
         catalog: Catalog | None = None,
         allow_weather_network: bool | None = None,
+        live_provider: RailRadarProvider | None = None,
     ) -> None:
         self.store = store
         self.catalog = catalog or get_default_catalog()
-        self.provider = ReplayFogProvider(self.catalog)
+        # Isolated curated catalog so hydrated RailRadar trains never bleed into replays.
+        self._sample_catalog = Catalog(self.catalog.data_dir)
+        self.provider = ReplayFogProvider(self._sample_catalog)
+        # Live RailRadar feed: on when a key is configured (or a provider is injected) unless
+        # FOGMODE_DATA_MODE=replay forces the simulator-only demo.
+        self.live_provider: RailRadarProvider | None = None
+        self.live_timetable: LiveTimetable | None = None
+        mode = os.environ.get("FOGMODE_DATA_MODE", "auto").strip().lower()
+        if mode != "replay":
+            cand = live_provider or RailRadarProvider(RailRadarClient())
+            if cand.configured:
+                self.live_provider = cand
+                self.live_timetable = LiveTimetable(cand.client, self.catalog)
         self.notifier = notifier or SnsNotifier()
         if allow_weather_network is None:
             env_flag = os.environ.get("ENABLE_OPEN_METEO", "1").strip().lower()
@@ -156,10 +182,39 @@ class FogModeService:
         else:
             self.allow_weather_network = allow_weather_network
 
+    @staticmethod
+    def _is_live(journey: dict[str, Any]) -> bool:
+        return journey.get("data_mode") == "live"
+
+    def _catalog_for(self, journey: dict[str, Any]) -> Catalog:
+        return self.catalog if self._is_live(journey) else self._sample_catalog
+
     def _train_key(self, journey: dict[str, Any], leg: LegSnapshot) -> str:
-        if journey.get("scenario_id") or self.provider.is_simulated:
-            return make_replay_train_key(leg.train_no, leg.service_date, journey["journey_id"])
-        return make_live_train_key(leg.train_no, leg.service_date)
+        if self._is_live(journey):
+            return make_live_train_key(leg.train_no, leg.service_date)
+        return make_replay_train_key(leg.train_no, leg.service_date, journey["journey_id"])
+
+    def _in_poll_window(self, leg: LegSnapshot, wall: datetime) -> bool:
+        """Only spend API quota while the Leg 1 train can plausibly be tracked."""
+        start = add_minutes(parse_utc(leg.sched_dep_utc), -LIVE_POLL_LEAD_MIN)
+        end = add_minutes(parse_utc(leg.sched_arr_utc), LIVE_POLL_TAIL_MIN)
+        return start <= wall <= end
+
+    def _poll_live(self, journey: dict[str, Any], eval_dt: datetime) -> None:
+        if self.live_provider is None:
+            return
+        leg1 = _dict_to_leg(journey["legs"][0])
+        if not self._in_poll_window(leg1, now_utc()):
+            return
+        obs = self.live_provider.fetch_observation(
+            leg1.train_no,
+            leg1.service_date,
+            self._train_key(journey, leg1),
+            eval_dt,
+            station_code=leg1.to_station,
+        )
+        if obs is not None:
+            self.store.put_observation(obs.to_dict())
 
     def _weather_for(
         self, journey: dict[str, Any], eval_dt: datetime
@@ -220,7 +275,8 @@ class FogModeService:
     ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
         leg1 = _dict_to_leg(journey["legs"][0])
         leg2 = _dict_to_leg(journey["legs"][1])
-        hub = self.catalog.get_station(str(journey["interchange_station"]))
+        cat = self._catalog_for(journey)
+        hub = cat.get_station(str(journey["interchange_station"]))
         eval_dt = self._eval_clock(journey)
         weather = self._weather_for(journey, eval_dt)
         tk1 = self._train_key(journey, leg1)
@@ -229,7 +285,7 @@ class FogModeService:
             str(journey["journey_id"]), self.store.get_alert_state(journey["journey_id"])
         )
         assessment, alts, _, _ = evaluate_journey(
-            catalog=self.catalog,
+            catalog=cat,
             state=state,
             leg1=leg1,
             leg2=leg2,
@@ -257,7 +313,8 @@ class FogModeService:
         jid = str(journey["journey_id"])
         leg1 = _dict_to_leg(journey["legs"][0])
         leg2 = _dict_to_leg(journey["legs"][1])
-        hub = self.catalog.get_station(str(journey["interchange_station"]))
+        cat = self._catalog_for(journey)
+        hub = cat.get_station(str(journey["interchange_station"]))
         weather = self._weather_for(journey, eval_dt)
         tk1 = self._train_key(journey, leg1)
         obs_list = [_dict_to_obs(r) for r in self.store.list_observations(tk1)]
@@ -265,7 +322,7 @@ class FogModeService:
         naive_action, _ = compute_naive_tick(obs_list, leg1, leg2, eval_dt)
 
         assessment, alts, next_state, decision = evaluate_journey(
-            catalog=self.catalog,
+            catalog=cat,
             state=state,
             leg1=leg1,
             leg2=leg2,
@@ -284,10 +341,13 @@ class FogModeService:
         )
 
         wall_now = now_utc()
+        is_live = self._is_live(journey)
+        active_min = EVAL_INTERVAL_LIVE_ACTIVE_MIN if is_live else EVAL_INTERVAL_ACTIVE_MIN
+        safe_min = EVAL_INTERVAL_LIVE_SAFE_MIN if is_live else EVAL_INTERVAL_SAFE_MIN
         cadence_min = (
-            EVAL_INTERVAL_ACTIVE_MIN
+            active_min
             if assessment.status != "SAFE" or bool(journey.get("autoplay"))
-            else EVAL_INTERVAL_SAFE_MIN
+            else safe_min
         )
         updated_journey = dict(journey)
         updated_journey["status"] = assessment.status
@@ -329,7 +389,7 @@ class FogModeService:
                 "sns_message_id": "",
                 "acknowledged_at_utc": None,
                 "resolved_at_utc": None,
-                "is_simulated": self.provider.is_simulated,
+                "is_simulated": not self._is_live(journey),
                 "created_at_utc": ts_iso,
             }
             top_alt = alts[0].to_dict() if alts else None
@@ -357,6 +417,14 @@ class FogModeService:
         return {
             "provider": self.provider.name,
             "is_simulated": self.provider.is_simulated,
+            "live_enabled": self.live_provider is not None,
+            "live_provider": self.live_provider.name if self.live_provider else None,
+            "live_attribution": (
+                "Live train data by RailRadar (railradar.in), crowd-sourced GPS; "
+                "independent of Indian Railways."
+                if self.live_provider
+                else None
+            ),
             "timetable_source": DATA_SOURCE_TIMETABLE,
             "weather_source": WEATHER_SOURCE_OPEN_METEO,
             "weather_attribution": "Weather data by Open-Meteo.com (CC BY 4.0)",
@@ -404,11 +472,47 @@ class FogModeService:
         label_raw = str(payload.get("label") or f"{origin} -> {hub} -> {dest}").strip()
         label = label_raw[:MAX_LABEL_LEN]
 
-        try:
-            leg1 = self.catalog.build_leg_snapshot(leg1_no, origin, hub, service_date)
-            leg2 = self.catalog.build_leg_snapshot(leg2_no, hub, dest, service_date)
-        except ValueError as exc:
-            raise ServiceError("VALIDATION_ERROR", str(exc)) from exc
+        # Real train numbers (not in the curated sample) go through RailRadar when it is enabled.
+        wants_live = payload.get("data_mode") == "live" or (
+            payload.get("data_mode") != "sample"
+            and (leg1_no not in self.catalog.trains or leg2_no not in self.catalog.trains)
+            and (leg1_no not in self.catalog._curated_train_nos)
+        )
+        data_mode = "sample"
+        live_blob: dict[str, Any] | None = None
+        if wants_live:
+            if self.live_timetable is None:
+                raise ServiceError(
+                    "LIVE_DATA_DISABLED",
+                    "Live Rail Radar data is not configured (set RAILRADAR_API_KEY), and "
+                    "these train numbers are not in the curated sample timetable.",
+                    status_code=400,
+                )
+            try:
+                leg1, leg2, live_blob = self.live_timetable.build_legs(
+                    origin, hub, dest, leg1_no, leg2_no, service_date
+                )
+            except RailRadarNotFound as exc:
+                raise ServiceError("VALIDATION_ERROR", f"Rail Radar: {exc}") from exc
+            except RailRadarAuthError as exc:
+                raise ServiceError(
+                    "LIVE_DATA_AUTH", "Rail Radar rejected the API key.", status_code=502
+                ) from exc
+            except RailRadarError as exc:
+                raise ServiceError(
+                    "LIVE_DATA_UNAVAILABLE",
+                    f"Rail Radar is unavailable right now: {exc}",
+                    status_code=503,
+                ) from exc
+            except ValueError as exc:
+                raise ServiceError("VALIDATION_ERROR", str(exc)) from exc
+            data_mode = "live"
+        else:
+            try:
+                leg1 = self.catalog.build_leg_snapshot(leg1_no, origin, hub, service_date)
+                leg2 = self.catalog.build_leg_snapshot(leg2_no, hub, dest, service_date)
+            except ValueError as exc:
+                raise ServiceError("VALIDATION_ERROR", str(exc)) from exc
 
         if parse_utc(leg2.sched_dep_utc) <= parse_utc(leg1.sched_arr_utc):
             raise ServiceError(
@@ -432,6 +536,7 @@ class FogModeService:
             "p_miss": 0.0,
             "data_quality": "NO_DATA",
             "scenario_id": None,
+            "data_mode": data_mode,
             "weather_mode": "live",
             "replay_tick": 0,
             "autoplay": False,
@@ -440,18 +545,80 @@ class FogModeService:
             "updated_at_utc": fmt_utc(wall),
             "next_eval_at_utc": fmt_utc(add_minutes(wall, EVAL_INTERVAL_ACTIVE_MIN)),
         }
+        if live_blob is not None:
+            journey["live_catalog"] = live_blob
         self.store.put_journey(journey)
-        # Seed one honest initial observation via replay provider so custom trips render cleanly.
         tk1 = self._train_key(journey, leg1)
-        init_obs = self.provider.fetch_observation(leg1.train_no, leg1.service_date, tk1, wall)
-        if init_obs is not None:
-            self.store.put_observation(init_obs.to_dict())
+        if data_mode == "live":
+            try:  # Fetch a real reading if trackable; else stay honest (NO_DATA).
+                self._poll_live(journey, wall)
+            except RailRadarAuthError as exc:
+                self.store.delete_journey(jid)
+                raise ServiceError(
+                    "LIVE_DATA_AUTH", "Rail Radar rejected the API key.", status_code=502
+                ) from exc
+        else:
+            # Seed one honest initial observation so sample trips render cleanly.
+            init_obs = self.provider.fetch_observation(leg1.train_no, leg1.service_date, tk1, wall)
+            if init_obs is not None:
+                self.store.put_observation(init_obs.to_dict())
         result = self._persist_evaluation(journey, wall)
         return {
             "journey": result["journey"],
             "assessment": result["assessment"],
             "alternatives": result["alternatives"],
         }
+
+    def search_live_trains(self, frm: str, to: str, service_date: str) -> list[dict[str, Any]]:
+        """Real trains between two stations on a date (RailRadar `trains/between`)."""
+        if self.live_timetable is None:
+            raise ServiceError(
+                "LIVE_DATA_DISABLED", "Live Rail Radar data is not configured.", status_code=400
+            )
+        try:
+            bd = parse_service_date(service_date)
+            frm, to = frm.upper().strip(), to.upper().strip()
+            if not frm or not to or frm == to:
+                raise ValueError("Provide two different station codes.")
+            data = self.live_timetable.client.trains_between(frm, to, bd.isoformat())
+        except ValueError as exc:
+            raise ServiceError("VALIDATION_ERROR", str(exc)) from exc
+        except RailRadarNotFound as exc:
+            raise ServiceError("VALIDATION_ERROR", f"Rail Radar: {exc}") from exc
+        except RailRadarAuthError as exc:
+            raise ServiceError(
+                "LIVE_DATA_AUTH", "Rail Radar rejected the API key.", status_code=502
+            ) from exc
+        except RailRadarError as exc:
+            raise ServiceError(
+                "LIVE_DATA_UNAVAILABLE", f"Rail Radar is unavailable: {exc}", status_code=503
+            ) from exc
+        out: list[dict[str, Any]] = []
+        for row in (data or {}).get("trains", []):
+            try:
+                hh, mm = str(row["from"]["departure"]).split(":")[:2]
+                dep = expand_stop_utc(bd.isoformat(), int(hh) * 60 + int(mm))
+                dur = int(row.get("duration") or 0)
+                arr = add_minutes(dep, dur)
+            except (KeyError, ValueError, TypeError):
+                continue
+            out.append(
+                {
+                    "train_no": str(row["train"]["number"]),
+                    "train_name": str(row["train"].get("name", "")),
+                    "from_station": frm,
+                    "to_station": to,
+                    "service_date": bd.isoformat(),
+                    "sched_dep_utc": fmt_utc(dep),
+                    "sched_arr_utc": fmt_utc(arr),
+                    "platform": None,
+                    "arrival_platform": None,
+                    "duration_min": dur,
+                    "source": "railradar",
+                }
+            )
+        out.sort(key=lambda r: r["sched_dep_utc"])
+        return out
 
     def list_journeys(self) -> list[dict[str, Any]]:
         return self.store.list_journeys()
@@ -460,6 +627,7 @@ class FogModeService:
         journey = self.store.get_journey(journey_id)
         if journey is None:
             raise ServiceError("NOT_FOUND", f"Journey '{journey_id}' not found.", status_code=404)
+        hydrate_catalog(self.catalog, journey.get("live_catalog"))
         return journey
 
     def get_journey_detail(self, journey_id: str) -> dict[str, Any]:
@@ -479,17 +647,17 @@ class FogModeService:
         sc_id = journey.get("scenario_id")
         if not sc_id:
             return None
-        sc = self.catalog.get_scenario(str(sc_id))
+        sc = self._sample_catalog.get_scenario(str(sc_id))
         leg1 = _dict_to_leg(journey["legs"][0])
-        leg2 = self.catalog.build_leg_snapshot(
+        leg2 = self._sample_catalog.build_leg_snapshot(
             sc.leg2_train_no, sc.interchange_station, sc.destination, leg1.service_date
         )
-        hub = self.catalog.get_station(sc.interchange_station)
+        hub = self._sample_catalog.get_station(sc.interchange_station)
         eval_dt = self._eval_clock(journey)
         weather = self._weather_for(journey, eval_dt)
         up_to = max(1, int(journey.get("replay_tick", 1)))
         comp = run_scenario_baseline_comparison(
-            catalog=self.catalog,
+            catalog=self._sample_catalog,
             scenario=sc,
             leg1=leg1,
             leg2=leg2,
@@ -579,7 +747,9 @@ class FogModeService:
     def refresh_journey(self, journey_id: str) -> dict[str, Any]:
         journey = self.get_journey_or_404(journey_id)
         eval_dt = self._eval_clock(journey)
-        if not journey.get("scenario_id"):
+        if self._is_live(journey):
+            self._poll_live(journey, eval_dt)
+        elif not journey.get("scenario_id"):
             leg1 = _dict_to_leg(journey["legs"][0])
             tk1 = self._train_key(journey, leg1)
             obs = self.provider.fetch_observation(leg1.train_no, leg1.service_date, tk1, eval_dt)

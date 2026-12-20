@@ -13,6 +13,22 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+
+
+def _load_dotenv(path: Path) -> None:
+    """Tiny stdlib .env loader (KEY=VALUE lines); real environment variables win."""
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+
+
+_load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
 from fastapi import FastAPI, Request, Response  # noqa: E402
 from fogmode_handlers.api import dispatch  # noqa: E402
 from fogmode_handlers.monitor import run_monitor_tick  # noqa: E402

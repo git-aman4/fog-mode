@@ -29,6 +29,15 @@ Parameters:
     MinValue: 0
     MaxValue: 100
     Description: Maximum unique SHA-256 hashed emails allowed via public /api/alerts/subscribe
+  RailRadarApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: RailRadar API key (https://railradar.in/developers). Empty = replay-only demo.
+  RailRadarMaxRequestsPerDay:
+    Type: String
+    Default: '0'
+    Description: Soft daily cap on RailRadar calls per Lambda container (0 = unlimited). Free plan is 500/month.
 
 Conditions:
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
@@ -53,6 +62,8 @@ Globals:
         ALLOW_PUBLIC_SUBSCRIBE: !Ref AllowPublicSubscribe
         MAX_PUBLIC_SUBSCRIPTIONS: !Ref MaxPublicSubscriptions
         ENABLE_OPEN_METEO: '1'
+        RAILRADAR_API_KEY: !Ref RailRadarApiKey
+        RAILRADAR_MAX_REQUESTS_PER_DAY: !Ref RailRadarMaxRequestsPerDay
 
 Resources:
   JourneysTable:
@@ -172,7 +183,7 @@ Resources:
     Properties:
       FunctionName: !Sub '${AWS::StackName}-api'
       Handler: fogmode_handlers.api.lambda_handler
-      Timeout: 15
+      Timeout: 28
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref JourneysTable

@@ -9,6 +9,8 @@ ALLOWED_ORIGINS="${ALLOWED_ORIGINS:-*}"
 FRONTEND_URL="${FRONTEND_URL:-}"
 ALLOW_PUBLIC_SUBSCRIBE="${ALLOW_PUBLIC_SUBSCRIBE:-true}"
 MAX_PUBLIC_SUBSCRIPTIONS="${MAX_PUBLIC_SUBSCRIPTIONS:-15}"
+RAILRADAR_API_KEY="${RAILRADAR_API_KEY:-}"
+RAILRADAR_MAX_REQUESTS_PER_DAY="${RAILRADAR_MAX_REQUESTS_PER_DAY:-15}"
 ARTIFACT_BUCKET="${ARTIFACT_BUCKET:-fog-mode-artifacts-$(aws sts get-caller-identity --query Account --output text)-${REGION}}"
 
 echo "Using stack=${STACK_NAME}, region=${REGION}, bucket=${ARTIFACT_BUCKET}"
@@ -40,7 +42,9 @@ sam deploy \
     "FrontendUrl=${FRONTEND_URL}" \
     "Environment=prod" \
     "AllowPublicSubscribe=${ALLOW_PUBLIC_SUBSCRIBE}" \
-    "MaxPublicSubscriptions=${MAX_PUBLIC_SUBSCRIPTIONS}"
+    "MaxPublicSubscriptions=${MAX_PUBLIC_SUBSCRIPTIONS}" \
+    "RailRadarApiKey=${RAILRADAR_API_KEY}" \
+    "RailRadarMaxRequestsPerDay=${RAILRADAR_MAX_REQUESTS_PER_DAY}"
 
 aws cloudformation describe-stacks \
   --stack-name "${STACK_NAME}" \

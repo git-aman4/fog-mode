@@ -50,6 +50,7 @@ class Train:
     train_name: str
     stops: tuple[TrainStop, ...]
     source: str = "curated-sample"
+    run_days: tuple[str, ...] | None = None  # e.g. ("mon", "tue"); None = unknown/daily
 
     def find_stop(self, station_code: str) -> tuple[int, TrainStop] | None:
         for idx, stop in enumerate(self.stops):

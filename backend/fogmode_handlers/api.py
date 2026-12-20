@@ -151,10 +151,21 @@ def dispatch(event: dict[str, Any], service: FogModeService) -> dict[str, Any]:
             frm = str(qs.get("from") or "")
             to = str(qs.get("to") or "")
             svc_date = str(qs.get("date") or "")
-            try:
-                trains = service.catalog.search_trains(frm, to, svc_date)
-            except ValueError as exc:
-                raise ServiceError("VALIDATION_ERROR", str(exc)) from exc
+            want = str(qs.get("source") or ("live" if service.live_timetable else "sample"))
+            trains: list[dict[str, Any]] = []
+            if want == "live":
+                try:
+                    trains = service.search_live_trains(frm, to, svc_date)
+                except ServiceError as exc:
+                    if exc.code == "VALIDATION_ERROR":
+                        raise
+                    logger.warning("Live search unavailable (%s); using sample timetable", exc.code)
+                    trains = []
+            if not trains and not (want == "live" and service.live_timetable and qs.get("strict")):
+                try:
+                    trains = service.catalog.search_trains(frm, to, svc_date)
+                except ValueError as exc:
+                    raise ServiceError("VALIDATION_ERROR", str(exc)) from exc
             return _resp(200, {"trains": trains})
 
         if method == "POST" and path == "/api/journeys":

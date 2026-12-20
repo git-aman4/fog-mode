@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from fogmode_core.constants import ALLOWED_EXTRA_CUSHIONS, MOBILITY_MULTIPLIERS
@@ -17,6 +17,7 @@ from fogmode_core.models import (
 )
 from fogmode_core.time_utils import IST, expand_stop_utc, fmt_utc, parse_service_date
 
+_WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 DEFAULT_DATA_DIR = Path(__file__).resolve().parent.parent / "fogmode_data"
 
 
@@ -34,6 +35,8 @@ class Catalog:
         self.timetable_source: str = "curated-sample"
         self.timetable_disclaimer: str = ""
         self._load_and_validate()
+        self._curated_station_codes = frozenset(self.stations)
+        self._curated_train_nos = frozenset(self.trains)
 
     def _load_and_validate(self) -> None:
         stations_raw = json.loads((self.data_dir / "stations.json").read_text(encoding="utf-8"))
@@ -170,6 +173,26 @@ class Catalog:
         self.scenarios = scen_map
         self.scenario_list = tuple(scenarios)
 
+    def register_station(self, station: Station) -> None:
+        """Add a live-resolved station. Curated stations (with real topology) are never replaced."""
+        if station.code in self._curated_station_codes:
+            return
+        existing = self.stations.get(station.code)
+        if existing is not None and existing.name != existing.code and station.name == station.code:
+            return  # don't downgrade a named station to a bare placeholder
+        self.stations[station.code] = station
+        self.station_list = tuple(self.stations.values())
+
+    def register_train(self, train: Train) -> None:
+        """Add a live-resolved train. Curated trains are never replaced; fuller schedules win."""
+        if train.train_no in self._curated_train_nos:
+            return
+        existing = self.trains.get(train.train_no)
+        if existing is not None and len(existing.stops) > len(train.stops):
+            return
+        self.trains[train.train_no] = train
+        self.train_list = tuple(self.trains.values())
+
     def get_station(self, code: str) -> Station:
         st = self.stations.get(code.upper())
         if st is None:
@@ -279,6 +302,10 @@ class Catalog:
             svc_str = (base_date + timedelta(days=delta)).isoformat()
             for train in self.train_list:
                 if exclude_train_no and train.train_no == exclude_train_no:
+                    continue
+                if train.run_days and _WEEKDAYS[
+                    date.fromisoformat(svc_str).weekday()
+                ] not in train.run_days:
                     continue
                 start = train.find_stop(frm)
                 end = train.find_stop(to)

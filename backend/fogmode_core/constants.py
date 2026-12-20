@@ -6,6 +6,7 @@ VERSION = "1.0.0"
 DATA_SOURCE_TIMETABLE = "curated-sample"
 PROVIDER_REPLAY = "replay-sim"
 PROVIDER_EXTERNAL = "external-live"
+PROVIDER_RAILRADAR = "railradar-live"
 WEATHER_SOURCE_OPEN_METEO = "open-meteo"
 WEATHER_SOURCE_SCENARIO = "scenario-preset"
 WEATHER_SOURCE_DEFAULT = "default-clear"
@@ -109,6 +110,11 @@ NAIVE_ALERT_BUFFER_MIN = 15.0
 # Adaptive EventBridge cadence (minutes)
 EVAL_INTERVAL_ACTIVE_MIN = 1
 EVAL_INTERVAL_SAFE_MIN = 5
+# Live (RailRadar) journeys poll less aggressively to respect API quotas.
+EVAL_INTERVAL_LIVE_ACTIVE_MIN = 3
+EVAL_INTERVAL_LIVE_SAFE_MIN = 10
+LIVE_POLL_LEAD_MIN = 120  # start polling this long before Leg 1 departs its boarding station
+LIVE_POLL_TAIL_MIN = 30  # keep polling this long after scheduled hub arrival
 
 # Caps
 DECISION_LOG_MAX_ENTRIES = 30

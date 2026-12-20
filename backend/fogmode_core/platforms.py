@@ -50,6 +50,8 @@ def _classify_relation(
     pf_arr: int | None,
     pf_dep: int | None,
 ) -> tuple[float, float, str, int | None]:
+    if pf_arr is not None and pf_arr == pf_dep:
+        return XFER_SAME_PLATFORM_MIN, XFER_SAME_PLATFORM_SIGMA, "SAME_PLATFORM", 0
     i_arr = station.island_of(pf_arr)
     i_dep = station.island_of(pf_dep)
     if pf_arr is None or pf_dep is None or i_arr is None or i_dep is None:
