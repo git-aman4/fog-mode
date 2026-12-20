@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Trash2 } from 'lucide-react';
+import { Accessibility, ArrowRight, GitFork, Mail, MapPin, Play, Trash2, TrainFront } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { EmptyState, ErrorBanner, LoadingCard } from '../components/StateFeedback';
+import { FeatureStrip } from '../components/FeatureStrip';
+import { SnowHeadline } from '../components/SnowHeadline';
 import { StatusPill } from '../components/StatusPill';
 import { useJourneys, useMeta, useStations } from '../hooks/useQueries';
 import { formatIstTime, formatPct, todayIstIso } from '../utils/format';
@@ -120,6 +122,14 @@ export function PlannerPage({
     });
   };
 
+  const exploreReplays = () => {
+    const el = document.getElementById('replay');
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    el.focus({ preventScroll: true });
+  };
+
   const stations = stationsData?.stations ?? [];
   const journeys = journeysData?.journeys ?? [];
   const scenarios = meta?.scenarios ?? [];
@@ -133,105 +143,31 @@ export function PlannerPage({
 
   return (
     <div className="stack-lg page-enter">
-      {/* Asymmetric Editorial Split — Poster Headline + Ticket Stubs | Reservation Slip */}
+      {/* Hero: copy on the left, two-leg trip composer on the right, railway scene behind */}
       <section className="planner-split">
-        <div className="stack-lg">
-          <div className="stack-sm">
-            <span className="section-kicker">
-              North India Fog &amp; Mumbai Suburban · Dec 2026
+        <div className="hero-copy">
+          <span className="hero-kicker">Stay on track, even in the fog</span>
+          <SnowHeadline />
+          <p className="hero-lede">
+            We watch patchy updates and shifting platforms at your junction, stay quiet on
+            single-ping glitches, warn honestly during signal blackouts, and flag a backup train
+            before it leaves.
+          </p>
+          <button type="button" className="hero-link" onClick={exploreReplays}>
+            <span className="hero-link-icon" aria-hidden="true">
+              <Play size={14} fill="currentColor" />
             </span>
-            <h1 className="poster-title">
-              Two trains.
-              <br />
-              One <span className="accent-red">foggy</span> night.
-            </h1>
-            <p className="secondary" style={{ maxWidth: 540, fontSize: 15.5, marginTop: 6 }}>
-              We watch patchy updates and shifting platforms at your junction — staying quiet on
-              single-ping glitches, warning honestly during signal blackouts, and giving you the
-              backup train before it leaves.
-            </p>
-          </div>
-
-          <div className="stack-sm">
-            <div className="row-between">
-              <span className="section-kicker">Load a Replay Tape</span>
-              <span className="mono muted" style={{ fontSize: 11 }}>
-                {visibleScenarios.length} / {scenarios.length} scenarios
-              </span>
-            </div>
-
-            <div className="corridor-tabs" role="tablist" aria-label="Filter replay scenarios by corridor">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={corridor === 'all'}
-                className={`corridor-tab ${corridor === 'all' ? 'active' : ''}`}
-                onClick={() => setCorridor('all')}
-              >
-                All ({scenarios.length})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={corridor === 'north'}
-                className={`corridor-tab ${corridor === 'north' ? 'active' : ''}`}
-                onClick={() => setCorridor('north')}
-              >
-                North India Fog ({northCount})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={corridor === 'mumbai'}
-                className={`corridor-tab ${corridor === 'mumbai' ? 'active' : ''}`}
-                onClick={() => setCorridor('mumbai')}
-              >
-                Mumbai Locals ({mumbaiCount})
-              </button>
-            </div>
-
-            <div className="stub-list">
-              {visibleScenarios.map(({ sc, idx }) => {
-                const isFeatured = sc.scenario_id === 'fog_night';
-                const scCorridor = getCorridor(sc.scenario_id);
-                return (
-                  <button
-                    key={sc.scenario_id}
-                    type="button"
-                    className={`ticket-stub ${isFeatured ? 'featured' : ''}`}
-                    disabled={loadReplayMut.isPending}
-                    onClick={() => loadReplayMut.mutate(sc.scenario_id)}
-                  >
-                    <span className="stub-index">{String(idx + 1).padStart(2, '0')}</span>
-                    <span style={{ minWidth: 0 }}>
-                      <span className="stub-corridor">
-                        {scCorridor === 'mumbai' ? 'Mumbai Suburban · WR / CR / HB' : 'Indo-Gangetic Winter Fog'}
-                      </span>
-                      <span className="stub-title" style={{ display: 'block' }}>
-                        {sc.title}
-                      </span>
-                      <span className="stub-meta" style={{ display: 'block' }}>
-                        {sc.description}
-                      </span>
-                    </span>
-                    <span className="stub-cta">
-                      {loadReplayMut.isPending ? 'Loading' : 'Load'}
-                      <ArrowRight size={13} aria-hidden="true" />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+            Explore replay scenarios
+          </button>
         </div>
 
-        {/* Right: Printed Two-Leg Reservation Slip */}
-        <aside className="ticket-form">
-          <div className="row-between" style={{ marginBottom: 8 }}>
-            <span className="section-kicker">Two-Leg Trip Composer</span>
-            <span className="mono muted" style={{ fontSize: 10.5 }}>
-              FORM FM-02
-            </span>
+        <aside className="composer" aria-labelledby="composer-title">
+          <div className="composer-head">
+            <h2 id="composer-title" className="composer-title">
+              <TrainFront size={20} aria-hidden="true" />
+              Two-leg trip composer
+            </h2>
+            <span className="mono composer-code">FORM FM-02</span>
           </div>
 
           <div className="station-stamp-row" aria-hidden="true">
@@ -242,62 +178,71 @@ export function PlannerPage({
             <div className="station-stamp">{dest}</div>
           </div>
 
-          <form className="stack-sm" onSubmit={handleSubmit}>
-            <div className="grid-2" style={{ gap: 10 }}>
+          <form className="composer-form" onSubmit={handleSubmit}>
+            <div className="composer-row">
               <div className="field">
                 <label htmlFor="origin">From</label>
-                <select
-                  id="origin"
-                  className="select mono"
-                  value={origin}
-                  onChange={(e) => setOrigin(e.target.value)}
-                >
-                  {stations.map((s) => (
-                    <option key={s.code} value={s.code}>
-                      {s.code} · {s.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="control">
+                  <MapPin className="control-icon" size={16} aria-hidden="true" />
+                  <select
+                    id="origin"
+                    className="select has-icon"
+                    value={origin}
+                    onChange={(e) => setOrigin(e.target.value)}
+                  >
+                    {stations.map((s) => (
+                      <option key={s.code} value={s.code}>
+                        {s.code} · {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="field">
                 <label htmlFor="dest">To</label>
-                <select
-                  id="dest"
-                  className="select mono"
-                  value={dest}
-                  onChange={(e) => setDest(e.target.value)}
-                >
-                  {stations.map((s) => (
-                    <option key={s.code} value={s.code}>
-                      {s.code} · {s.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="control">
+                  <MapPin className="control-icon" size={16} aria-hidden="true" />
+                  <select
+                    id="dest"
+                    className="select has-icon"
+                    value={dest}
+                    onChange={(e) => setDest(e.target.value)}
+                  >
+                    {stations.map((s) => (
+                      <option key={s.code} value={s.code}>
+                        {s.code} · {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 
-            <div className="grid-2" style={{ gap: 10 }}>
+            <div className="composer-row">
               <div className="field">
-                <label htmlFor="hub">Via Hub</label>
-                <select
-                  id="hub"
-                  className="select mono"
-                  value={hub}
-                  onChange={(e) => setHub(e.target.value)}
-                >
-                  {stations.map((s) => (
-                    <option key={s.code} value={s.code}>
-                      {s.code} ({s.platforms} PF) · {s.name}
-                    </option>
-                  ))}
-                </select>
+                <label htmlFor="hub">Via hub</label>
+                <div className="control">
+                  <GitFork className="control-icon" size={16} aria-hidden="true" />
+                  <select
+                    id="hub"
+                    className="select has-icon"
+                    value={hub}
+                    onChange={(e) => setHub(e.target.value)}
+                  >
+                    {stations.map((s) => (
+                      <option key={s.code} value={s.code}>
+                        {s.code} · {s.name} ({s.platforms} PF)
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="field">
-                <label htmlFor="svc-date">Service Date (IST)</label>
+                <label htmlFor="svc-date">Service date (IST)</label>
                 <input
                   id="svc-date"
                   type="date"
-                  className="input mono"
+                  className="input"
                   value={serviceDate}
                   onChange={(e) => setServiceDate(e.target.value)}
                 />
@@ -308,75 +253,79 @@ export function PlannerPage({
               <label htmlFor="leg1">
                 Leg 1 · {origin} → {hub}
               </label>
-              <select
-                id="leg1"
-                className="select mono"
-                value={leg1No}
-                onChange={(e) => setLeg1No(e.target.value)}
-              >
-                {(leg1Query.data?.trains ?? []).length === 0 && (
-                  <option value="">
-                    No direct sample train on {origin} → {hub}
-                  </option>
-                )}
-                {(leg1Query.data?.trains ?? []).map((t) => (
-                  <option key={t.train_no} value={t.train_no}>
-                    {t.train_no} · {t.train_name} ({formatIstTime(t.sched_dep_utc).replace(' IST', '')}→
-                    {formatIstTime(t.sched_arr_utc).replace(' IST', '')})
-                  </option>
-                ))}
-              </select>
+              <div className="control">
+                <TrainFront className="control-icon" size={16} aria-hidden="true" />
+                <select
+                  id="leg1"
+                  className="select has-icon"
+                  value={leg1No}
+                  onChange={(e) => setLeg1No(e.target.value)}
+                >
+                  {(leg1Query.data?.trains ?? []).length === 0 && (
+                    <option value="">
+                      No direct sample train on {origin} → {hub}
+                    </option>
+                  )}
+                  {(leg1Query.data?.trains ?? []).map((t) => (
+                    <option key={t.train_no} value={t.train_no}>
+                      {t.train_no} · {t.train_name} (
+                      {formatIstTime(t.sched_dep_utc).replace(' IST', '')}→
+                      {formatIstTime(t.sched_arr_utc).replace(' IST', '')})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div className="field">
               <label htmlFor="leg2">
                 Leg 2 · {hub} → {dest}
               </label>
-              <select
-                id="leg2"
-                className="select mono"
-                value={leg2No}
-                onChange={(e) => setLeg2No(e.target.value)}
-              >
-                {(leg2Query.data?.trains ?? []).length === 0 && (
-                  <option value="">
-                    No direct sample train on {hub} → {dest}
-                  </option>
-                )}
-                {(leg2Query.data?.trains ?? []).map((t) => (
-                  <option key={t.train_no} value={t.train_no}>
-                    {t.train_no} · {t.train_name} ({formatIstTime(t.sched_dep_utc).replace(' IST', '')}, PF{' '}
-                    {t.platform ?? '?'})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <span id="mobility-label" className="field-label">
-                Passenger Mobility (Scales Crossing Time)
-              </span>
-              <div className="segmented-grid" role="group" aria-labelledby="mobility-label">
-                {(meta?.mobility_profiles ?? []).map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`seg-btn ${profile === p.id ? 'selected' : ''}`}
-                    onClick={() => setProfile(p.id)}
-                  >
-                    {p.label}{' '}
-                    <span className="mono" style={{ opacity: 0.78 }}>
-                      ×{p.multiplier}
-                    </span>
-                  </button>
-                ))}
+              <div className="control">
+                <TrainFront className="control-icon" size={16} aria-hidden="true" />
+                <select
+                  id="leg2"
+                  className="select has-icon"
+                  value={leg2No}
+                  onChange={(e) => setLeg2No(e.target.value)}
+                >
+                  {(leg2Query.data?.trains ?? []).length === 0 && (
+                    <option value="">
+                      No direct sample train on {hub} → {dest}
+                    </option>
+                  )}
+                  {(leg2Query.data?.trains ?? []).map((t) => (
+                    <option key={t.train_no} value={t.train_no}>
+                      {t.train_no} · {t.train_name} (
+                      {formatIstTime(t.sched_dep_utc).replace(' IST', '')}, PF {t.platform ?? '?'})
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            <div className="grid-2" style={{ gap: 10 }}>
+            <div className="composer-row composer-row-mobility">
+              <div className="field">
+                <label htmlFor="profile">Passenger mobility</label>
+                <div className="control">
+                  <Accessibility className="control-icon" size={16} aria-hidden="true" />
+                  <select
+                    id="profile"
+                    className="select has-icon"
+                    value={profile}
+                    onChange={(e) => setProfile(e.target.value)}
+                  >
+                    {(meta?.mobility_profiles ?? []).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               <div className="field">
                 <span id="cushion-label" className="field-label">
-                  Extra Cushion
+                  Extra cushion
                 </span>
                 <div className="segmented-row" role="group" aria-labelledby="cushion-label">
                   {(meta?.extra_cushions ?? [0, 5, 10]).map((m) => (
@@ -384,6 +333,7 @@ export function PlannerPage({
                       key={m}
                       type="button"
                       className={`seg-btn mono ${cushion === m ? 'selected' : ''}`}
+                      aria-pressed={cushion === m}
                       onClick={() => setCushion(m)}
                     >
                       +{m}m
@@ -391,12 +341,16 @@ export function PlannerPage({
                   ))}
                 </div>
               </div>
-              <div className="field">
-                <label htmlFor="notify-email">Alert Email (Opt.)</label>
+            </div>
+
+            <div className="field">
+              <label htmlFor="notify-email">Alert email (optional)</label>
+              <div className="control">
+                <Mail className="control-icon" size={16} aria-hidden="true" />
                 <input
                   id="notify-email"
                   type="email"
-                  className="input"
+                  className="input has-icon"
                   placeholder="you@uni.edu"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -408,15 +362,93 @@ export function PlannerPage({
 
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{ width: '100%', marginTop: 4 }}
+              className="btn btn-primary btn-track"
               disabled={createMut.isPending}
             >
-              {createMut.isPending ? 'Saving Trip...' : 'Track Journey'}
-              <ArrowRight size={14} aria-hidden="true" />
+              {createMut.isPending ? 'Saving trip...' : 'Track Journey'}
+              <ArrowRight size={16} aria-hidden="true" />
             </button>
           </form>
         </aside>
+      </section>
+
+      <FeatureStrip />
+
+      {/* Replay scenarios (moved out of the hero; same handlers) */}
+      <section id="replay" className="replay-section stack-sm" tabIndex={-1} aria-labelledby="replay-title">
+        <div className="row-between">
+          <h2 id="replay-title" className="section-title">
+            Replay scenarios
+          </h2>
+          <span className="mono muted" style={{ fontSize: 11 }}>
+            {visibleScenarios.length} / {scenarios.length} curated scenarios
+          </span>
+        </div>
+
+        <div className="corridor-tabs" role="tablist" aria-label="Filter replay scenarios by corridor">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={corridor === 'all'}
+            className={`corridor-tab ${corridor === 'all' ? 'active' : ''}`}
+            onClick={() => setCorridor('all')}
+          >
+            All ({scenarios.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={corridor === 'north'}
+            className={`corridor-tab ${corridor === 'north' ? 'active' : ''}`}
+            onClick={() => setCorridor('north')}
+          >
+            North India Fog ({northCount})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={corridor === 'mumbai'}
+            className={`corridor-tab ${corridor === 'mumbai' ? 'active' : ''}`}
+            onClick={() => setCorridor('mumbai')}
+          >
+            Mumbai Locals ({mumbaiCount})
+          </button>
+        </div>
+
+        <div className="stub-list">
+          {visibleScenarios.map(({ sc, idx }, listIdx) => {
+            const isFeatured = sc.scenario_id === 'fog_night';
+            const scCorridor = getCorridor(sc.scenario_id);
+            const isOddLast =
+              visibleScenarios.length % 2 === 1 && listIdx === visibleScenarios.length - 1;
+            return (
+              <button
+                key={sc.scenario_id}
+                type="button"
+                className={`ticket-stub ${isFeatured ? 'featured' : ''} ${isOddLast ? 'span-wide' : ''}`}
+                disabled={loadReplayMut.isPending}
+                onClick={() => loadReplayMut.mutate(sc.scenario_id)}
+              >
+                <span className="stub-index">{String(idx + 1).padStart(2, '0')}</span>
+                <span style={{ minWidth: 0 }}>
+                  <span className="stub-corridor">
+                    {scCorridor === 'mumbai' ? 'Mumbai Suburban' : 'North India Fog'}
+                  </span>
+                  <span className="stub-title" style={{ display: 'block' }}>
+                    {sc.title}
+                  </span>
+                  <span className="stub-meta" style={{ display: 'block' }}>
+                    {sc.description}
+                  </span>
+                </span>
+                <span className="stub-cta">
+                  {loadReplayMut.isPending ? 'Loading' : 'Load'}
+                  <ArrowRight size={13} aria-hidden="true" />
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* Bottom Ruled Active Trips Ledger */}

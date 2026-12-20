@@ -4,10 +4,12 @@ export function ProvenanceBanner({
   isSimulated,
   timetableSource,
   weather,
+  liveAttribution,
 }: {
   isSimulated: boolean;
   timetableSource: string;
   weather?: WeatherReading;
+  liveAttribution?: string | null;
 }) {
   const weatherIsLive = weather?.source === 'open-meteo';
   return (
@@ -26,7 +28,9 @@ export function ProvenanceBanner({
             </span>
           )}
         </span>
-        <span style={{ whiteSpace: 'nowrap' }}>Not official IRCTC / NTES live data</span>
+        <span style={{ whiteSpace: 'nowrap' }}>
+          {liveAttribution ?? 'Not official IRCTC / NTES live data'}
+        </span>
       </div>
     </div>
   );

@@ -43,33 +43,33 @@ export function PlatformSensitivityCard({
         }}
       >
         <div style={{ padding: '12px 12px 12px 0' }}>
-          <div className="section-kicker">Same Platform</div>
+          <div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>Same platform</div>
           <div
             className="display"
-            style={{ fontSize: 28, fontWeight: 800, color: 'var(--signal-safe)', lineHeight: 1.05 }}
+            style={{ fontSize: 21, fontWeight: 800, color: 'var(--signal-safe)', lineHeight: 1.2, marginTop: 2 }}
           >
             {sensitivity.same_pf_min.toFixed(1)} min
           </div>
-          <div className="mono muted" style={{ fontSize: 11 }}>
-            Miss risk {formatPct(sensitivity.same_pf_pmiss)}
+          <div className="muted" style={{ fontSize: 12 }}>
+            {formatPct(sensitivity.same_pf_pmiss)} miss risk
           </div>
         </div>
 
         <div
           style={{
-            padding: '12px 0 12px 14px',
+            padding: '12px 0 12px 16px',
             borderLeft: '1px solid var(--rule)',
           }}
         >
-          <div className="section-kicker">Far Cross-FOB</div>
+          <div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>Far cross-FOB</div>
           <div
             className="display"
-            style={{ fontSize: 28, fontWeight: 800, color: 'var(--signal-danger)', lineHeight: 1.05 }}
+            style={{ fontSize: 21, fontWeight: 800, color: 'var(--signal-danger)', lineHeight: 1.2, marginTop: 2 }}
           >
             {sensitivity.cross_fob_min.toFixed(1)} min
           </div>
-          <div className="mono muted" style={{ fontSize: 11 }}>
-            Miss risk {formatPct(sensitivity.cross_fob_pmiss)}
+          <div className="muted" style={{ fontSize: 12 }}>
+            {formatPct(sensitivity.cross_fob_pmiss)} miss risk
           </div>
         </div>
       </div>

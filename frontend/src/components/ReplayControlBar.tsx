@@ -8,6 +8,10 @@ export function ReplayControlBar({
   autoplay,
   stepping,
   scenarios,
+  weatherMode,
+  weatherSource,
+  weatherPending,
+  onToggleWeather,
   onStep,
   onToggleAutoplay,
   onReset,
@@ -19,6 +23,10 @@ export function ReplayControlBar({
   autoplay: boolean;
   stepping: boolean;
   scenarios: ScenarioSummary[];
+  weatherMode: 'preset' | 'live';
+  weatherSource: string;
+  weatherPending: boolean;
+  onToggleWeather: () => void;
   onStep: () => void;
   onToggleAutoplay: () => void;
   onReset: () => void;
@@ -33,14 +41,14 @@ export function ReplayControlBar({
       <div className="row-wrap">
         <span className="tape-counter">
           <span className={`tape-dot ${autoplay ? 'playing' : ''}`} aria-hidden="true" />
-          TAPE {paddedTick} / {paddedTotal}
+          Step {paddedTick} / {paddedTotal}
         </span>
         <select
           id="replay-scenario-select"
           name="scenario_id"
           aria-label="Switch replay scenario"
           className="select"
-          style={{ width: 'auto', padding: '5px 8px', fontSize: 12 }}
+          style={{ width: 'auto', minHeight: 36, padding: '4px 34px 4px 10px', fontSize: 12.5 }}
           value={scenarioId}
           onChange={(e) => onSwitchScenario(e.target.value)}
         >
@@ -50,6 +58,20 @@ export function ReplayControlBar({
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          disabled={weatherPending}
+          onClick={onToggleWeather}
+          className="board-toggle"
+          aria-label="Toggle live Open-Meteo weather"
+          title="Switch between scenario fog preset and live Open-Meteo visibility"
+        >
+          {weatherPending
+            ? 'Checking weather…'
+            : weatherMode === 'live'
+              ? `Weather: Live (${weatherSource === 'open-meteo' ? 'Open-Meteo' : 'Clear'})`
+              : 'Weather: Preset fog'}
+        </button>
       </div>
 
       <div className="row-wrap">
@@ -60,7 +82,7 @@ export function ReplayControlBar({
           onClick={onStep}
         >
           <SkipForward size={13} aria-hidden="true" />
-          {done ? 'Tape Complete' : stepping ? 'Stepping...' : 'Step +1'}
+          {done ? 'Complete' : stepping ? 'Stepping...' : 'Step +1'}
         </button>
         <button
           type="button"
@@ -69,7 +91,7 @@ export function ReplayControlBar({
           title="When enabled, EventBridge Scheduler advances 1 tick per minute"
         >
           {autoplay ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-          {autoplay ? 'Pause' : 'Auto (1m)'}
+          {autoplay ? 'Pause' : 'Auto'}
         </button>
         <button type="button" className="btn btn-sm btn-quiet" onClick={onReset}>
           <RotateCcw size={13} aria-hidden="true" />

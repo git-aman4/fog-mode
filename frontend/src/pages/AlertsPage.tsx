@@ -90,11 +90,13 @@ export function AlertsPage({
                 <div className="row-between">
                   <div className="row-wrap">
                     <StatusPill status={a.event_type} />
-                    <span className="inline-badge">{a.station}</span>
+                    <span className="muted" style={{ fontSize: 12.5, fontWeight: 600 }}>
+                      {a.station}
+                      {a.is_simulated ? ' · Simulated' : ''}
+                    </span>
                     {a.resolved_at_utc && (
-                      <span className="status-stamp status-SAFE">RESOLVED</span>
+                      <span className="status-stamp status-SAFE">Resolved</span>
                     )}
-                    {a.is_simulated && <span className="inline-badge">SIMULATED</span>}
                   </div>
                   <span className="mono muted" style={{ fontSize: 11.5 }}>
                     {formatIstTime(a.created_at_utc, true)}
@@ -106,10 +108,9 @@ export function AlertsPage({
                 </p>
 
                 <div className="row-between">
-                  <div className="row-wrap mono muted" style={{ fontSize: 11, gap: '4px 12px' }}>
-                    <span>P(miss) {formatPct(a.p_miss)}</span>
-                    <span>buf P50 {formatSignedMin(a.buffer_p50_min)}</span>
-                    <span>SNS: {a.sns_message_id || 'pending'}</span>
+                  <div className="row-wrap muted" style={{ fontSize: 12.5, gap: '4px 12px' }}>
+                    <span>Miss risk {formatPct(a.p_miss)}</span>
+                    <span>Buffer {formatSignedMin(a.buffer_p50_min)}</span>
                   </div>
                   <div className="row-wrap">
                     <Link to={`/journeys/${a.journey_id}`} className="btn btn-sm btn-quiet">
@@ -136,75 +137,73 @@ export function AlertsPage({
         )}
       </section>
 
-      <section className="board-split">
-        <div className="board-split-pane stack-sm">
-          <div className="row-wrap">
-            <Mail size={15} aria-hidden="true" />
-            <span className="section-kicker">Amazon SNS Email Dispatch Registration</span>
-          </div>
-          <p className="secondary" style={{ fontSize: 13 }}>
-            Registers your email with an SNS <code className="mono">MessageAttributes</code> filter
-            policy so only actionable events arrive (never WATCH flickers). Check Spam / Promotions
-            for AWS&apos;s confirmation link.
-          </p>
-          <form
-            className="row-wrap"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (subEmail.trim()) subMut.mutate(subEmail.trim());
-            }}
-          >
-            <input
-              id="subscribe-email"
-              name="email"
-              type="email"
-              aria-label="Email address for Amazon SNS alerts"
-              required
-              className="input"
-              style={{ flex: 1, minWidth: 200 }}
-              placeholder="student@university.edu"
-              value={subEmail}
-              onChange={(e) => setSubEmail(e.target.value)}
-            />
-            <button type="submit" className="btn btn-primary" disabled={subMut.isPending}>
-              {subMut.isPending ? 'Sending...' : 'Subscribe'}
-            </button>
-          </form>
-          {subResult && <div className="warning-note">{subResult}</div>}
+      <section className="sheet stack-sm">
+        <div className="row-wrap">
+          <Mail size={16} aria-hidden="true" />
+          <span className="section-kicker">Get actionable email alerts</span>
         </div>
-
-        <div className="board-split-pane stack-xs">
-          <span className="section-kicker">System Provenance &amp; AWS Manifest</span>
-          <div style={{ marginTop: 4 }}>
-            <div className="manifest-row">
-              <span className="muted">Storage engine</span>
-              <span className="mono">{health?.storage_mode ?? '...'}</span>
-            </div>
-            <div className="manifest-row">
-              <span className="muted">AWS region</span>
-              <span className="mono">{health?.region ?? 'local'}</span>
-            </div>
-            <div className="manifest-row">
-              <span className="muted">Rail data provider</span>
-              <span className="mono">{meta?.provider ?? 'replay-sim'}</span>
-            </div>
-            <div className="manifest-row">
-              <span className="muted">AWS stack</span>
-              <span className="mono" style={{ textAlign: 'right' }}>
-                EventBridge · Lambda · DynamoDB · SNS
-              </span>
-            </div>
-            <div className="manifest-row">
-              <span className="muted">Weather attribution</span>
-              <span className="mono">Open-Meteo (CC BY 4.0)</span>
-            </div>
-          </div>
-          <p className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>
-            {meta?.disclaimer} SMS delivery in India requires TRAI DLT registration; SNS Email runs
-            live globally.
-          </p>
-        </div>
+        <p className="secondary" style={{ fontSize: 13.5, maxWidth: 640 }}>
+          Subscribe to receive only meaningful warnings (blackouts, platform shifts, high risk, or
+          confirmed recovery) via Amazon SNS — never minor flickers. Check Spam or Promotions for
+          AWS&apos;s confirmation link.
+        </p>
+        <form
+          className="row-wrap"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (subEmail.trim()) subMut.mutate(subEmail.trim());
+          }}
+        >
+          <input
+            id="subscribe-email"
+            name="email"
+            type="email"
+            aria-label="Email address for Amazon SNS alerts"
+            required
+            className="input"
+            style={{ flex: 1, minWidth: 220, maxWidth: 420 }}
+            placeholder="student@university.edu"
+            value={subEmail}
+            onChange={(e) => setSubEmail(e.target.value)}
+          />
+          <button type="submit" className="btn btn-primary" disabled={subMut.isPending}>
+            {subMut.isPending ? 'Sending...' : 'Subscribe'}
+          </button>
+        </form>
+        {subResult && <div className="warning-note">{subResult}</div>}
       </section>
+
+      <details className="details-card">
+        <summary>System details &amp; data provenance</summary>
+        <div>
+          <div className="manifest-row">
+            <span className="muted">Storage engine</span>
+            <span className="mono">{health?.storage_mode ?? '...'}</span>
+          </div>
+          <div className="manifest-row">
+            <span className="muted">AWS region</span>
+            <span className="mono">{health?.region ?? 'local'}</span>
+          </div>
+          <div className="manifest-row">
+            <span className="muted">Rail data provider</span>
+            <span className="mono">{meta?.provider ?? 'replay-sim'}</span>
+          </div>
+          <div className="manifest-row">
+            <span className="muted">AWS stack</span>
+            <span className="mono" style={{ textAlign: 'right' }}>
+              EventBridge · Lambda · DynamoDB · SNS · CloudWatch
+            </span>
+          </div>
+          <div className="manifest-row">
+            <span className="muted">Weather attribution</span>
+            <span className="mono">Open-Meteo (CC BY 4.0)</span>
+          </div>
+        </div>
+        <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+          {meta?.disclaimer} SMS delivery in India requires TRAI DLT registration; SNS Email runs
+          live globally.
+        </p>
+      </details>
     </div>
   );
 }

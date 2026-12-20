@@ -42,7 +42,7 @@ export function AuditPage() {
           BACK TO LIVE BOARD ({journey.origin} → {journey.interchange_station} →{' '}
           {journey.destination})
         </Link>
-        <h1 className="page-title">Alert Log — Fog Mode vs Naive Rule</h1>
+        <h1 className="page-title">Alert log: Fog Mode vs Naive</h1>
         <p className="secondary" style={{ fontSize: 14, maxWidth: 680 }}>
           Every tick is evaluated on prefix-only observation history (zero look-ahead bias) against
           a fixed 15-min transfer and binary 10-min stale cutoff.
@@ -61,29 +61,29 @@ export function AuditPage() {
               <div className="kpi-num" style={{ color: 'var(--signal-safe)' }}>
                 {comp.false_alarms_suppressed}
               </div>
-              <div className="kpi-label">False Alarms Silenced</div>
+              <div className="kpi-label">False alarms silenced</div>
             </div>
             <div className="kpi-cell">
               <div className="kpi-num" style={{ color: 'var(--signal-warn)' }}>
                 {comp.blind_spots_caught}
               </div>
-              <div className="kpi-label">Blind Spots Caught</div>
+              <div className="kpi-label">Blind spots caught</div>
             </div>
             <div className="kpi-cell">
               <div className="kpi-num" style={{ color: 'var(--signal-danger)' }}>
                 {comp.platform_shifts_caught}
               </div>
-              <div className="kpi-label">PF Shifts Caught</div>
+              <div className="kpi-label">Platform shifts caught</div>
             </div>
             <div className="kpi-cell">
               <div className="kpi-num">
                 {comp.fogmode_risk_alerts_sent}
-                <span className="muted" style={{ fontSize: 24 }}>
+                <span className="muted" style={{ fontSize: 22 }}>
                   {' '}
                   / {comp.naive_alerts_sent}
                 </span>
               </div>
-              <div className="kpi-label">Actionable SNS vs Naive</div>
+              <div className="kpi-label">Alerts sent vs naive</div>
             </div>
           </section>
 
@@ -167,11 +167,10 @@ export function AuditPage() {
             <thead>
               <tr>
                 <th className="nowrap">Time (IST)</th>
-                <th>Tick</th>
-                <th>Action</th>
+                <th>Step</th>
+                <th>Decision</th>
                 <th>SNS</th>
-                <th>P(miss)</th>
-                <th className="nowrap">Data Quality</th>
+                <th>Risk</th>
                 <th>Reason</th>
               </tr>
             </thead>
@@ -182,21 +181,21 @@ export function AuditPage() {
                   <td className="mono">{entry.tick ?? '-'}</td>
                   <td>
                     <StatusPill status={entry.action} />
+                    <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>
+                      {formatStatusLabel(entry.data_quality)}
+                    </div>
                   </td>
                   <td className="nowrap">
                     {entry.send_sns ? (
-                      <span className="inline-badge inverted">SENT</span>
+                      <span className="inline-badge inverted">Sent</span>
                     ) : (
-                      <span className="mono muted" style={{ fontSize: 11 }}>
-                        held
+                      <span className="muted" style={{ fontSize: 12 }}>
+                        Held
                       </span>
                     )}
                   </td>
                   <td className="mono">{formatPct(entry.p_miss)}</td>
-                  <td className="mono muted nowrap" style={{ fontSize: 11.5 }}>
-                    {formatStatusLabel(entry.data_quality)}
-                  </td>
-                  <td className="secondary" style={{ fontSize: 12.5 }}>
+                  <td className="secondary" style={{ fontSize: 13 }}>
                     {entry.reason}
                   </td>
                 </tr>

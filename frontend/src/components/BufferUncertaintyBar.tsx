@@ -113,7 +113,7 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
             x={0}
             y={20}
             textAnchor="middle"
-            fill="#151614"
+            fill="#172f50"
             fontSize="13.5"
             fontFamily="var(--font-mono)"
             fontWeight={700}
@@ -137,8 +137,8 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
           y={40}
           width={Math.max(0, padX + plotW - xZero)}
           height={34}
-          fill="#edf2ec"
-          stroke="#c3d0c4"
+          fill="#e7f1ec"
+          stroke="#b8d0c3"
           strokeWidth={1}
         />
 
@@ -160,12 +160,12 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
           const tx = toX(t);
           return (
             <g key={t}>
-              <line x1={tx} y1={66} x2={tx} y2={79} stroke="#5c574d" strokeWidth={1} />
+              <line x1={tx} y1={66} x2={tx} y2={79} stroke="#526b85" strokeWidth={1} />
               <text
                 x={tx}
                 y={140}
                 textAnchor="middle"
-                fill="#5c574d"
+                fill="#526b85"
                 fontSize="10.5"
                 fontFamily="var(--font-mono)"
               >
@@ -237,8 +237,8 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
             transition: 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
-          <polygon points="0,37 -5.5,27 5.5,27" fill="#151614" />
-          <line x1={0} y1={34} x2={0} y2={78} stroke="#151614" strokeWidth={2.8} />
+          <polygon points="0,37 -5.5,27 5.5,27" fill="#172f50" />
+          <line x1={0} y1={34} x2={0} y2={78} stroke="#172f50" strokeWidth={2.8} />
         </g>
       </svg>
 
@@ -251,7 +251,7 @@ export function BufferUncertaintyBar({ assessment }: { assessment: RiskAssessmen
           {isPatchy ? 'Blackout uncertainty spread' : 'P10–P90 likely range'}
         </span>
         <span>
-          <span className="legend-dot" style={{ background: '#151614', borderRadius: 1 }} />
+          <span className="legend-dot" style={{ background: '#172f50', borderRadius: 1 }} />
           Expected P50 ({formatSignedMin(p50)})
         </span>
         {showGhost && (

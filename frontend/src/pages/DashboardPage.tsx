@@ -131,8 +131,7 @@ export function DashboardPage({
 
   if (!data) return null;
 
-  const { journey, assessment, alternatives, alert_state: alertState, baseline_comparison: comp } =
-    data;
+  const { journey, assessment, alternatives, alert_state: alertState } = data;
   const leg1 = journey.legs[0];
   const leg2 = journey.legs[1];
   const lastLog = alertState.decision_log[alertState.decision_log.length - 1];
@@ -287,52 +286,32 @@ export function DashboardPage({
           </div>
 
           <div className="board-meta-strip">
-            <span className="row-wrap" style={{ gap: '8px 16px' }}>
+            <span className="row-wrap" style={{ gap: '8px 18px' }}>
               <span>
-                {assessment.weather.fog_label.replace('_', ' ')}
+                {assessment.weather.fog_label.replace('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}
                 {assessment.weather.visibility_m !== null ? (
                   <>
                     {' '}
-                    <strong>{Math.round(assessment.weather.visibility_m)}M</strong>
+                    <strong>{Math.round(assessment.weather.visibility_m)}m</strong>
                   </>
                 ) : null}
               </span>
               <span>
-                PING{' '}
+                Updated{' '}
                 <strong>
                   {assessment.uncertainty.age_min !== null
-                    ? `${assessment.uncertainty.age_min.toFixed(0)}M AGO`
-                    : 'NONE'}
-                </strong>{' '}
-                ({formatStatusLabel(assessment.uncertainty.data_quality)})
+                    ? `${assessment.uncertainty.age_min.toFixed(0)}m ago`
+                    : 'never'}
+                </strong>
               </span>
               {assessment.decision_countdown_min !== null && (
                 <span>
-                  BACKUP IN <strong>{assessment.decision_countdown_min.toFixed(0)}M</strong>
+                  Backup window <strong>{assessment.decision_countdown_min.toFixed(0)}m</strong>
                 </span>
               )}
-              <span>
-                EVAL <strong>{formatIstTime(assessment.evaluated_at_utc)}</strong>
-              </span>
             </span>
 
             <span className="row-wrap" style={{ gap: 12 }}>
-              {journey.scenario_id && (
-                <button
-                  type="button"
-                  disabled={weatherMut.isPending}
-                  onClick={() => weatherMut.mutate(weatherMode === 'live' ? 'preset' : 'live')}
-                  className="board-toggle"
-                  aria-label="Toggle live Open-Meteo weather"
-                  title="Switch between deterministic scenario fog preset and live Open-Meteo visibility"
-                >
-                  {weatherMut.isPending
-                    ? 'WX...'
-                    : weatherMode === 'live'
-                      ? `WX: LIVE (${assessment.weather.source === 'open-meteo' ? 'OPEN-METEO' : 'CLEAR'})`
-                      : 'WX: PRESET FOG'}
-                </button>
-              )}
               {!journey.scenario_id && (
                 <button
                   type="button"
@@ -352,7 +331,6 @@ export function DashboardPage({
               )}
               <Link to={`/journeys/${journey.journey_id}/audit`} className="board-link">
                 Compare vs Naive
-                {comp ? ` (${comp.false_alarms_suppressed} quiet · ${comp.blind_spots_caught} gap)` : ''}
                 <ArrowRight size={13} aria-hidden="true" />
               </Link>
             </span>
@@ -367,27 +345,28 @@ export function DashboardPage({
             autoplay={journey.autoplay}
             stepping={stepMut.isPending}
             scenarios={meta?.scenarios ?? []}
+            weatherMode={weatherMode}
+            weatherSource={assessment.weather.source}
+            weatherPending={weatherMut.isPending}
+            onToggleWeather={() => weatherMut.mutate(weatherMode === 'live' ? 'preset' : 'live')}
             onStep={() => stepMut.mutate()}
             onToggleAutoplay={() => autoMut.mutate(!journey.autoplay)}
             onReset={() => resetMut.mutate()}
             onSwitchScenario={(sid) => switchScenarioMut.mutate(sid)}
           />
         )}
-      </section>
 
-      {/* Plain-English Dispatch Verdict */}
-      {lastLog && (
-        <section className={`verdict-strip ${verdictTone}`} aria-live="polite">
-          <div className="stack-xs" style={{ gap: 3 }}>
-            <span className="section-kicker">Dispatch Note</span>
-            <p style={{ fontSize: 14, color: 'var(--ink)' }}>{lastLog.reason}</p>
+        {/* Calm integrated Dispatch Note directly under the board */}
+        {lastLog && (
+          <div className={`verdict-strip ${verdictTone}`} aria-live="polite" style={{ borderRadius: '0 0 var(--radius-md) var(--radius-md)', marginTop: 8, borderTop: '1px solid var(--rule)' }}>
+            <p style={{ fontSize: 13.5, color: 'var(--ink)' }}>{lastLog.reason}</p>
+            <div className="row-wrap">
+              <StatusPill status={lastLog.action} />
+              {lastLog.send_sns && <span className="inline-badge inverted">SNS sent</span>}
+            </div>
           </div>
-          <div className="row-wrap">
-            <StatusPill status={lastLog.action} />
-            {lastLog.send_sns && <span className="inline-badge inverted">SNS SENT</span>}
-          </div>
-        </section>
-      )}
+        )}
+      </section>
 
       {/* BAND 3: Engraved Vernier Margin Scale */}
       <section className="sheet stack-sm">

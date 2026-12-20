@@ -11,19 +11,12 @@ body {
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 15.5px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   min-height: 100%;
 }
 
-/* Subtle matte paper-grain crosshatch texture (barely perceptible, tactile!) */
-body {
-  background-image:
-    linear-gradient(to right, rgba(21, 22, 20, 0.024) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(21, 22, 20, 0.024) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
 
 h1,
 h2,
@@ -46,8 +39,17 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 3px solid var(--mist);
   outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  color: var(--heading-ink);
 }
 
 .display {

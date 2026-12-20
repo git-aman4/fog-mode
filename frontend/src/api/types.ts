@@ -47,6 +47,7 @@ export interface Journey {
   p_miss: number;
   data_quality: string;
   scenario_id: string | null;
+  data_mode?: 'live' | 'sample';
   weather_mode?: 'preset' | 'live';
   replay_tick: number;
   autoplay: boolean;
@@ -242,6 +243,9 @@ export interface ScenarioSummary {
 export interface MetaInfo {
   provider: string;
   is_simulated: boolean;
+  live_enabled?: boolean;
+  live_provider?: string | null;
+  live_attribution?: string | null;
   timetable_source: string;
   weather_source: string;
   weather_attribution: string;

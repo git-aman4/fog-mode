@@ -60,8 +60,9 @@ export function PlatformMapSvg({
         role="img"
         aria-label={ariaSummary}
         style={{
-          background: '#efeae0',
+          background: '#eaf2fa',
           border: '1px solid var(--rule)',
+          borderRadius: 'var(--radius-sm)',
         }}
       >
         <title>{ariaSummary}</title>
@@ -70,7 +71,7 @@ export function PlatformMapSvg({
         <text
           x={14}
           y={17}
-          fill="#5c574d"
+          fill="#526b85"
           fontSize="9.5"
           fontFamily="var(--font-mono)"
           fontWeight={600}
@@ -82,7 +83,7 @@ export function PlatformMapSvg({
           x={width - 14}
           y={17}
           textAnchor="end"
-          fill="#5c574d"
+          fill="#526b85"
           fontSize="9"
           fontFamily="var(--font-mono)"
         >
@@ -95,8 +96,8 @@ export function PlatformMapSvg({
           y={topPad - 4}
           width={36}
           height={totalH - topPad - 16}
-          fill="rgba(21, 22, 20, 0.06)"
-          stroke="rgba(21, 22, 20, 0.16)"
+          fill="rgba(30, 58, 95, 0.06)"
+          stroke="rgba(30, 58, 95, 0.16)"
           strokeWidth={1}
           strokeDasharray="3 3"
         />
@@ -115,23 +116,23 @@ export function PlatformMapSvg({
                   ? '#f7e1df'
                   : '#f6ecd9'
                 : isArrHere
-                  ? '#1f201b'
-                  : '#e1dacb';
+                  ? '#1e3a5f'
+                  : '#d8e6f3';
           const stroke =
             isArrHere && isDepHere
               ? '#146c43'
               : isDepHere
                 ? traceColor
                 : isArrHere
-                  ? '#151614'
-                  : '#bdb5a4';
-          const textFill = isArrHere && !isDepHere ? '#f5b83d' : '#2a2822';
+                  ? '#172f50'
+                  : '#a9c3dc';
+          const textFill = isArrHere && !isDepHere ? '#f59e0b' : '#172f50';
 
           return (
             <g key={group.join('-')}>
               {/* Parallel steel rail line */}
-              <line x1={8} y1={yc - 2} x2={width - 8} y2={yc - 2} stroke="#b6ae9d" strokeWidth={0.8} />
-              <line x1={8} y1={yc + 2} x2={width - 8} y2={yc + 2} stroke="#b6ae9d" strokeWidth={0.8} />
+              <line x1={8} y1={yc - 2} x2={width - 8} y2={yc - 2} stroke="#a9c3dc" strokeWidth={0.8} />
+              <line x1={8} y1={yc + 2} x2={width - 8} y2={yc + 2} stroke="#a9c3dc" strokeWidth={0.8} />
 
               {/* Island concrete deck */}
               <rect
@@ -160,11 +161,11 @@ export function PlatformMapSvg({
               {/* Arrival train badge */}
               {isArrHere && (
                 <g>
-                  <circle cx={154} cy={yc} r={5} fill={isDepHere ? '#146c43' : '#f5b83d'} />
+                  <circle cx={154} cy={yc} r={5} fill={isDepHere ? '#146c43' : '#f59e0b'} />
                   <text
                     x={165}
                     y={yc + 3.5}
-                    fill={isDepHere ? '#146c43' : '#f0ece2'}
+                    fill={isDepHere ? '#146c43' : '#f8faff'}
                     fontSize="9"
                     fontFamily="var(--font-mono)"
                     fontWeight={700}
@@ -218,7 +219,7 @@ export function PlatformMapSvg({
               x={bridgeX}
               y={(yCenter(iArr) + yCenter(iDep)) / 2 + 3.5}
               textAnchor="middle"
-              fill="#faf7f1"
+              fill="#f8faff"
               fontSize="8.5"
               fontFamily="var(--font-mono)"
               fontWeight={700}
@@ -246,7 +247,7 @@ export function PlatformMapSvg({
         <text
           x={14}
           y={totalH - 6}
-          fill="#5c574d"
+          fill="#526b85"
           fontSize="9"
           fontFamily="var(--font-mono)"
         >

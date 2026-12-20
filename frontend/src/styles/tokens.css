@@ -1,61 +1,78 @@
 :root {
   color-scheme: only light;
 
-  /* Warm matte dawn-fog paper & Swiss railway sheet */
-  --paper: #f2eee5;
-  --paper-deep: #e7e1d4;
-  --sheet: #faf7f1;
-  --rule: #cdc6b6;
-  --rule-strong: #151614;
+  /* ---------- Alpine Frost palette ---------- */
+  --snow: #f8faff;
+  --ice: #eaf2fa;
+  --pale-blue: #d6e8f7;
+  --mist: #739ab9;
+  --navy: #1e3a5f;
+  --heading-ink: #172f50;
+  --body-ink: #526b85;
+  --amber: #f59e0b;
 
-  /* Ink hierarchy (all WCAG AA+ on --paper and --sheet) */
-  --ink: #151614;
-  --ink-secondary: #3b3831;
-  --ink-muted: #5c574d;
+  /* Legacy token names are kept so every page (dashboard, audit, alerts) picks the palette up */
+  --paper: var(--ice);
+  --paper-deep: var(--pale-blue);
+  --sheet: var(--snow);
+  --rule: #c3d7ea;
+  --rule-strong: var(--navy);
 
-  /* Inverted Indian Railways LED departure board slab */
-  --board-bg: #141512;
-  --board-surface: #1c1d18;
-  --board-rule: #2e2f28;
-  --board-amber: #f5b83d;
-  --board-amber-dim: rgba(245, 184, 61, 0.22);
-  --board-chalk: #f0ece2;
-  --board-muted: #a6a192;
+  /* Ink hierarchy (checked for WCAG AA on --paper and --sheet) */
+  --ink: var(--heading-ink);
+  --ink-secondary: #3f5974;
+  --ink-muted: var(--body-ink);
 
-  /* Authentic railway signal-aspect colors (zero blue/cyan/purple) */
+  /* Departure-board slab, now railway navy */
+  --board-bg: var(--navy);
+  --board-surface: #26466f;
+  --board-rule: #38577f;
+  --board-amber: var(--amber);
+  --board-amber-dim: rgba(245, 158, 11, 0.22);
+  --board-chalk: var(--snow);
+  --board-muted: #a9c0d8;
+
+  /* Railway signal aspects stay semantic: safe / watch / danger must remain distinguishable */
   --signal-safe: #146c43;
-  --signal-safe-bg: #e3efe8;
+  --signal-safe-bg: #e3f1ea;
   --signal-safe-border: #86b99d;
 
   --signal-warn: #9a5b00;
-  --signal-warn-bg: #f6ecd9;
+  --signal-warn-bg: #fbf0da;
   --signal-warn-border: #d7b272;
 
   --signal-blind: #7a5200;
-  --signal-blind-bg: #f9efc8;
+  --signal-blind-bg: #faf0cc;
 
   --signal-high: #b0410b;
-  --signal-high-bg: #f9e6db;
+  --signal-high-bg: #fae8dd;
   --signal-high-border: #dfa082;
 
   --signal-danger: #b8251a;
-  --signal-danger-bg: #f7e1df;
+  --signal-danger-bg: #f9e3e1;
   --signal-danger-border: #da938e;
 
-  --signal-unknown: #555147;
-  --signal-unknown-bg: #ebe7de;
-  --signal-unknown-border: #c5bfb0;
+  --signal-unknown: #4f6178;
+  --signal-unknown-bg: #e6eef6;
+  --signal-unknown-border: #bccddf;
 
   /* Typography */
-  --font-display: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Manrope', 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
 
-  /* Architectural geometry */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --max-width: 1180px;
+  /* Soft geometry */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --max-width: 1240px;
 
-  /* Mechanical transit motion curves */
+  /* Frosted surfaces */
+  --frost-bg: rgba(242, 247, 253, 0.62);
+  --frost-border: rgba(255, 255, 255, 0.7);
+  --frost-shadow: 0 18px 48px rgba(23, 47, 80, 0.2);
+  --focus-ring: 0 0 0 3px rgba(115, 154, 185, 0.55);
+
   --ease-mechanical: cubic-bezier(0.22, 1, 0.36, 1);
 }

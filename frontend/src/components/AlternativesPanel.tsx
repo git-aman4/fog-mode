@@ -1,6 +1,6 @@
 import { ArrowRight, Clock } from 'lucide-react';
 import type { AlternativeOption } from '../api/types';
-import { formatIstTime, formatPct, formatSignedMin, formatStatusLabel } from '../utils/format';
+import { formatIstTime, formatPct, formatSignedMin } from '../utils/format';
 
 export function AlternativesPanel({
   alternatives,
@@ -36,9 +36,17 @@ export function AlternativesPanel({
           estimate.
         </p>
       ) : (
-        <div style={{ borderTop: '2px solid var(--rule-strong)' }}>
+        <div style={{ borderTop: '1px solid var(--rule)' }}>
           {alternatives.map((opt) => {
             const isBest = opt.tag === 'BEST_OPTION';
+            const tagLabel =
+              opt.tag === 'BEST_OPTION'
+                ? 'Best'
+                : opt.tag === 'FASTEST'
+                  ? 'Fastest'
+                  : opt.tag === 'SAFEST'
+                    ? 'Safest'
+                    : null;
             const fillColor =
               opt.p_catch >= 0.85 ? 'var(--signal-safe)' : 'var(--signal-warn)';
             return (
@@ -59,9 +67,9 @@ export function AlternativesPanel({
                     <span className="secondary" style={{ fontSize: 13 }}>
                       {opt.train_name}
                     </span>
-                    {opt.tag && (
+                    {tagLabel && (
                       <span className={`inline-badge ${isBest ? 'inverted' : ''}`}>
-                        {formatStatusLabel(opt.tag)}
+                        {tagLabel}
                       </span>
                     )}
                   </div>

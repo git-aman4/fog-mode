@@ -7,14 +7,14 @@ function fogColor(action: string): string {
   if (action === 'HIGH_RISK') return '#b0410b';
   if (action === 'IN_APP_WATCH') return '#c58a14';
   if (action === 'RECOVERED') return '#146c43';
-  if (action.startsWith('SUPPRESSED_')) return '#5c574d';
+  if (action.startsWith('SUPPRESSED_')) return '#526b85';
   return '#146c43';
 }
 
 function naiveColor(action: string): string {
   if (action === 'NAIVE_ALERT' || action === 'NAIVE_MISSED') return '#b8251a';
-  if (action === 'STALE_SILENT') return '#5c574d';
-  return '#b8b09e';
+  if (action === 'STALE_SILENT') return '#526b85';
+  return '#9eb6ce';
 }
 
 export function BaselineTimelineStrip({
@@ -39,14 +39,18 @@ export function BaselineTimelineStrip({
         className="svg-box"
         role="img"
         aria-label="Fog Mode vs Naive timeline comparison"
-        style={{ background: '#efeae0', border: '1px solid var(--rule)' }}
+        style={{
+          background: '#eaf2fa',
+          border: '1px solid var(--rule)',
+          borderRadius: 'var(--radius-sm)',
+        }}
       >
         <title>Fog Mode vs Naive baseline alert timeline across replay ticks</title>
 
         <text
           x={14}
           y={45}
-          fill="#151614"
+          fill="#172f50"
           fontSize="13.5"
           fontFamily="var(--font-display)"
           fontWeight={800}
@@ -57,7 +61,7 @@ export function BaselineTimelineStrip({
         <text
           x={14}
           y={91}
-          fill="#5c574d"
+          fill="#526b85"
           fontSize="13.5"
           fontFamily="var(--font-display)"
           fontWeight={700}
@@ -66,13 +70,13 @@ export function BaselineTimelineStrip({
           NAIVE RULE
         </text>
 
-        <line x1={leftPad} y1={40} x2={width - rightPad} y2={40} stroke="#b6ae9d" strokeWidth={1.5} />
+        <line x1={leftPad} y1={40} x2={width - rightPad} y2={40} stroke="#a9c3dc" strokeWidth={1.5} />
         <line
           x1={leftPad}
           y1={86}
           x2={width - rightPad}
           y2={86}
-          stroke="#b6ae9d"
+          stroke="#a9c3dc"
           strokeWidth={1.2}
           strokeDasharray="4 4"
         />
@@ -102,7 +106,7 @@ export function BaselineTimelineStrip({
               }}
             >
               {/* Faint vertical column hairline */}
-              <line x1={cx} y1={14} x2={cx} y2={106} stroke="rgba(21,22,20,0.08)" />
+              <line x1={cx} y1={14} x2={cx} y2={106} stroke="rgba(30,58,95,0.09)" />
 
               {isSel && (
                 <rect
@@ -110,9 +114,9 @@ export function BaselineTimelineStrip({
                   y={10}
                   width={38}
                   height={98}
-                  rx={2}
-                  fill="rgba(245, 184, 61, 0.22)"
-                  stroke="#151614"
+                  rx={4}
+                  fill="rgba(245, 158, 11, 0.22)"
+                  stroke="#172f50"
                   strokeWidth={1.8}
                 />
               )}
@@ -121,19 +125,19 @@ export function BaselineTimelineStrip({
               {t.fogmode_action === 'BLIND_SPOT' ? (
                 <polygon
                   points={`${cx},28 ${cx - 10},48 ${cx + 10},48`}
-                  fill="#f5b83d"
-                  stroke="#151614"
+                  fill="#f59e0b"
+                  stroke="#172f50"
                   strokeWidth={1.4}
                 />
               ) : isSuppressed ? (
-                <circle cx={cx} cy={40} r={8} fill="#faf7f1" stroke={fCol} strokeWidth={2.4} />
+                <circle cx={cx} cy={40} r={8} fill="#f8faff" stroke={fCol} strokeWidth={2.4} />
               ) : (
                 <circle
                   cx={cx}
                   cy={40}
                   r={t.fogmode_send_sns ? 10 : 7}
                   fill={fCol}
-                  stroke={t.fogmode_send_sns ? '#151614' : 'none'}
+                  stroke={t.fogmode_send_sns ? '#172f50' : 'none'}
                   strokeWidth={1.4}
                 />
               )}
@@ -145,8 +149,8 @@ export function BaselineTimelineStrip({
                   y={78}
                   width={16}
                   height={16}
-                  rx={1}
-                  fill="#faf7f1"
+                  rx={2}
+                  fill="#f8faff"
                   stroke={nCol}
                   strokeWidth={1.4}
                   strokeDasharray="3 2"
@@ -158,7 +162,7 @@ export function BaselineTimelineStrip({
                     x={cx}
                     y={90}
                     textAnchor="middle"
-                    fill="#faf7f1"
+                    fill="#f8faff"
                     fontSize="11.5"
                     fontFamily="var(--font-mono)"
                     fontWeight={800}
@@ -174,7 +178,7 @@ export function BaselineTimelineStrip({
                 x={cx}
                 y={121}
                 textAnchor="middle"
-                fill={isSel ? '#151614' : '#5c574d'}
+                fill={isSel ? '#172f50' : '#526b85'}
                 fontSize="10.5"
                 fontFamily="var(--font-mono)"
                 fontWeight={isSel ? 700 : 500}
@@ -197,21 +201,21 @@ export function BaselineTimelineStrip({
         </span>
         <span>
           <svg width="11" height="10" viewBox="0 0 11 10" style={{ marginRight: 5, verticalAlign: -1 }}>
-            <polygon points="5.5,0.8 0.8,9.2 10.2,9.2" fill="#f5b83d" stroke="#151614" strokeWidth="1" />
+            <polygon points="5.5,0.8 0.8,9.2 10.2,9.2" fill="#f59e0b" stroke="#172f50" strokeWidth="1" />
           </svg>
           BLIND_SPOT (caught!)
         </span>
         <span>
           <span
             className="legend-dot"
-            style={{ background: '#faf7f1', border: '2px solid #5c574d' }}
+            style={{ background: '#f8faff', border: '2px solid #526b85' }}
           />
           Suppressed noise / cooldown
         </span>
         <span>
           <span
             className="legend-dot"
-            style={{ background: '#faf7f1', border: '1.5px dashed #5c574d', borderRadius: 1 }}
+            style={{ background: '#f8faff', border: '1.5px dashed #526b85', borderRadius: 1 }}
           />
           Naive silent stale gap
         </span>

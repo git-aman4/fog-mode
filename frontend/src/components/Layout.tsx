@@ -1,9 +1,8 @@
-import { Bell, Compass, GitCompare, Radio } from 'lucide-react';
+import { Bell, Compass, GitCompare, Radio, TrainFront } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAlerts, useAssessment, useJourneys, useMeta } from '../hooks/useQueries';
 import type { ToastItem } from '../hooks/useToast';
 import { ProvenanceBanner } from './ProvenanceBanner';
-import { SemaphoreSignal } from './SemaphoreSignal';
 
 export function Layout({
   children,
@@ -21,27 +20,52 @@ export function Layout({
   const latestJourneyId = activeJourneyId ?? journeysData?.journeys[0]?.journey_id;
   const { data: activeAssess } = useAssessment(activeJourneyId);
 
+  const isHome = location.pathname === '/';
   const unread = alertsData?.unread_count ?? 0;
   const dashPath = latestJourneyId ? `/journeys/${latestJourneyId}` : null;
   const auditPath = latestJourneyId ? `/journeys/${latestJourneyId}/audit` : null;
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${isHome ? 'has-scene' : ''}`}>
+      {isHome && (
+        <div className="scene" aria-hidden="true">
+          <div className="scene-fog scene-fog-a" />
+          <div className="scene-fog scene-fog-b" />
+        </div>
+      )}
       <ProvenanceBanner
-        isSimulated={meta?.is_simulated ?? true}
-        timetableSource={meta?.timetable_source ?? 'curated-sample'}
+        isSimulated={
+          activeAssess?.journey?.data_mode
+            ? activeAssess.journey.data_mode !== 'live'
+            : activeAssess?.journey?.scenario_id
+              ? true
+              : (meta?.is_simulated ?? true)
+        }
+        timetableSource={
+          activeAssess?.journey?.data_mode === 'live'
+            ? 'railradar'
+            : (meta?.timetable_source ?? 'curated-sample')
+        }
+        liveAttribution={
+          activeAssess?.journey?.data_mode === 'live' ? meta?.live_attribution : null
+        }
         weather={activeAssess?.assessment.weather}
       />
 
       <header className="masthead">
         <div className="masthead-inner">
           <NavLink to="/" className="brand">
-            <SemaphoreSignal size="mini" />
+            <span className="brand-mark" aria-hidden="true">
+              <TrainFront size={22} strokeWidth={2} />
+              <span className="brand-signal" />
+            </span>
             <span>
               <span className="brand-wordmark">Fog Mode</span>
-              <span className="brand-sub">Winter Rail Connection Dispatch</span>
+              <span className="brand-sub">Winter rail connection dispatch</span>
             </span>
           </NavLink>
+
+          <span className="masthead-context">North India fog &amp; Mumbai suburban · Dec 2026</span>
 
           <nav className="nav-desktop" aria-label="Primary navigation">
             <NavLink to="/" end className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
