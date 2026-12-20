@@ -1,6 +1,6 @@
 # Fog Mode
 
-**Fog- and platform-shift-aware rail connection guardian for two-leg journeys — built on AWS (`EventBridge Scheduler` · `Lambda` · `DynamoDB` · `SNS` · `API Gateway` · `CloudWatch EMF + Dashboard` · `Amplify / S3 + CloudFront`).**
+**Fog- and platform-shift-aware rail connection guardian for two-leg journeys — built on AWS (`EventBridge Scheduler` · `Lambda` · `DynamoDB` · `SNS` · `API Gateway` · `CloudWatch EMF + Dashboard` · `Amplify / S3 + CloudFront`), with optional live Indian Railways data via RailRadar.**
 
 > *"You're taking two trains home and your first train is running late. Enter both legs of the trip and get a heads-up if your connection is at risk, with the next service you could take."*
 > **The hard part:** Deciding **when** to send an alert when train updates are patchy and the time it takes to change platforms varies.
@@ -72,13 +72,14 @@ flowchart LR
 - `backend/fogmode_core/` — Pure stdlib engine (uncertainty, platforms, risk, gating, alternatives, baseline, weather, catalog).
 - `backend/fogmode_data/` — Curated **Indo-Gangetic** & **Mumbai Suburban WR/CR/Harbour** dataset (`stations.json`, `trains.json`, `scenarios.json` — 15 stations, 25 trains, 5 scenarios).
 - `backend/fogmode_store/` — `JourneyStore` protocol + Memory, JSON-file, and DynamoDB implementations.
-- `backend/fogmode_providers/` — `ReplayFogProvider` + `ExternalRailProviderStub` (env-configured).
-- `backend/fogmode_handlers/` — `api.py`, `monitor.py`, `notify.py`, `service.py`.
-- `backend/tests/` — 36 unit & integration tests.
-- `backend_local/dev_server.py` — Thin FastAPI shim invoking the exact same Lambda dispatcher locally.
-- `infra/` — `template.yaml` (AWS SAM, 12 resources incl. `FogModeDashboard`), `samconfig.toml.example`, `deploy_frontend.ps1`, `cloudshell_zip_deploy.sh`, `HOSTING.md`.
-- `frontend/` — Swiss timetable × Indian Railways platform board React + Vite + TypeScript UI (`SemaphoreSignal`, data-driven `PlatformMapSvg`, engraved Vernier `BufferUncertaintyBar`, `BaselineTimelineStrip`, corridor-filtered replay ticket stubs, 7 Vitest tests).
-- `docs/` — `DEMO_SCRIPT.md` and `SUBMISSION_WRITEUP.md`.
+- `backend/fogmode_providers/` — `ReplayFogProvider`, `RailRadarProvider` (`railradar_client.py`, `railradar_provider.py`, `railradar_timetable.py` with TTL cache, daily quota cap & cold-start hydration), and `ExternalRailProviderStub`.
+- `backend/fogmode_handlers/` — `api.py`, `monitor.py`, `notify.py`, `service.py` (keeps curated replay catalog isolated from hydrated live RailRadar trains).
+- `backend/tests/` — 56 unit & integration tests (36 core/API/store + 20 RailRadar).
+- `backend_local/dev_server.py` — Thin FastAPI shim invoking the exact same Lambda dispatcher locally (includes stdlib `.env` loader).
+- `infra/` — `template.yaml` (AWS SAM, 12 resources incl. `FogModeDashboard` & `NoEcho` `RailRadarApiKey`), `samconfig.toml.example`, `deploy_frontend.ps1`, `cloudshell_zip_deploy.sh`, `HOSTING.md`.
+- `frontend/` — **Alpine Frost** React + Vite + TypeScript UI (twilight station backdrop, sculpted hover-to-crumble snow-and-icicles `SnowHeadline`, frosted `FORM FM-02` composer, `FeatureStrip`, railway-navy Departure Board, `SemaphoreSignal`, data-driven `PlatformMapSvg`, Vernier `BufferUncertaintyBar`, `BaselineTimelineStrip`, corridor-filtered replay stubs, 7 Vitest tests).
+- `docs/` — `DEMO_SCRIPT.md`, `SUBMISSION_WRITEUP.md`, and live `screenshots/`.
+- `start.bat` / `start-with-backend.bat` — One-click Windows launchers; `.env.example` — template for local RailRadar key.
 - `.github/workflows/ci.yml` — Automated Ruff, pytest, TypeScript, Vitest, and Vite build CI.
 
 ---
@@ -91,7 +92,8 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -v
 ruff check backend/ backend_local/
 
-# 2. Run local API shim (reuses exact Lambda handlers)
+# 2. Optional: copy .env.example -> .env (gitignored) and add RAILRADAR_API_KEY for live trains
+#    (Leave empty or set FOGMODE_DATA_MODE=replay to run simulator-only.)
 python backend_local/dev_server.py
 
 # 3. Frontend (in a second terminal) — use npm.cmd/npx.cmd on Windows PowerShell
@@ -130,9 +132,18 @@ Deploy frontend to **S3 + CloudFront**:
 ### Path B: AWS CloudShell (Zero Local CLI Install)
 Upload the repo to CloudShell and run:
 ```bash
-ALERT_EMAIL="YOUR_EMAIL@EXAMPLE.COM" bash infra/cloudshell_zip_deploy.sh
+ALERT_EMAIL="YOUR_EMAIL@EXAMPLE.COM" \
+RAILRADAR_API_KEY="YOUR_KEY_OPTIONAL" \
+RAILRADAR_MAX_REQUESTS_PER_DAY="15" \
+bash infra/cloudshell_zip_deploy.sh
+
 # After deploying Amplify/CloudFront, lock CORS & email deep links in one pass:
-ALERT_EMAIL="YOUR_EMAIL@EXAMPLE.COM" ALLOWED_ORIGINS="https://your-app.amplifyapp.com" FRONTEND_URL="https://your-app.amplifyapp.com" bash infra/cloudshell_zip_deploy.sh
+ALERT_EMAIL="YOUR_EMAIL@EXAMPLE.COM" \
+ALLOWED_ORIGINS="https://your-app.amplifyapp.com" \
+FRONTEND_URL="https://your-app.amplifyapp.com" \
+RAILRADAR_API_KEY="YOUR_KEY_OPTIONAL" \
+RAILRADAR_MAX_REQUESTS_PER_DAY="15" \
+bash infra/cloudshell_zip_deploy.sh
 ```
 
 ---
@@ -140,7 +151,8 @@ ALERT_EMAIL="YOUR_EMAIL@EXAMPLE.COM" ALLOWED_ORIGINS="https://your-app.amplifyap
 ## Honest Data Provenance & Attribution
 
 - **Timetable (`curated-sample`):** 15 stations and 25 trains spanning both the **Indo-Gangetic winter fog belt** (`NDLS`, `ANVT`, `ALJN`, `TDL`, `CNB`, `LKO`, `PRYJ`, `BSB`) and **Mumbai Suburban WR / CR / Harbour locals** (`CCG`, `CSMT`, `DDR`, `ADH`, `BVI`, `KYN`, `PNVL`) — **not** official IRCTC/NTES/UTS schedules. Approximate platform island topologies for simulation.
-- **Train live updates (`replay-sim`):** Deterministic scenario replay clearly badged as `REPLAY SIMULATED` on every screen and inside SNS emails. A drop-in `ExternalRailProviderStub` is included for future licensed API keys.
+- **Live train data (`railradar-live`, optional):** When `RAILRADAR_API_KEY` is set (never committed; `NoEcho` in SAM), real train schedules, departures, and live status are queried from [RailRadar](https://railradar.in/) (crowd-sourced GPS, independent of Indian Railways). Observations use RailRadar's own `lastUpdatedAt` timestamp, so quiet feeds widen `sigma` honestly. Stations without curated platform topology fall back to `UNKNOWN` (`σ = 5.5m`) rather than false precision.
+- **Train replay updates (`replay-sim`):** Deterministic scenario replay clearly badged as `SIMULATED REPLAY FEED` on every screen and inside SNS emails (and isolated from hydrated live RailRadar trains).
 - **Weather visibility (`open-meteo`):** Optional live visibility and WMO weather codes (`45` fog, `48` depositing rime fog) from [Open-Meteo.com](https://open-meteo.com/) under **CC BY 4.0** (with scenario preset / clear fallback).
 - **SMS note:** India SMS requires TRAI DLT entity/template registration and AWS SMS sandbox approval; **Amazon SNS Email** runs live globally with zero DLT blocker.
 
